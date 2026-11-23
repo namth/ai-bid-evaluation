@@ -16,6 +16,7 @@ Tiền tố `/api/v1` (DEC-034). JSON UTF-8. Xác thực bằng cookie `access_t
 | 403 | `FORBIDDEN` | Sai vai trò |
 | 404 | `PACKAGE_NOT_FOUND` | Không có hoặc ngoài phạm vi phân công (DEC-017) |
 | 404 | `NOT_FOUND` | Tài nguyên khác |
+| 405 | `METHOD_NOT_ALLOWED` | Sai phương thức HTTP |
 | 409 | `INVALID_STATE` | Thao tác không hợp lệ ở trạng thái hiện tại (BR-01, BR-02) |
 | 409 | `DUPLICATE` | Vi phạm unique |
 | 409 | `REVIEW_INCOMPLETE` | Gửi lãnh đạo khi còn tiêu chí chưa có KQ chuyên gia |
@@ -23,7 +24,11 @@ Tiền tố `/api/v1` (DEC-034). JSON UTF-8. Xác thực bằng cookie `access_t
 | 415 | `UNSUPPORTED_FILE` | Không phải pdf/docx/xlsx |
 | 422 | `COMMENT_REQUIRED` | KQ chuyên gia ≠ KQ AI mà thiếu nhận xét (DEC-040) |
 | 429 | `RATE_LIMITED` | Vượt rate limit / khóa đăng nhập |
+| 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không lộ chi tiết, không log nội dung hồ sơ |
+| 503 | `SERVICE_UNAVAILABLE` | DB không kết nối được (vd `/health`) |
 | 507 | `DISK_FULL` | Đĩa còn < `DISK_MIN_FREE_GB` |
+
+Guard chuyển trạng thái không đạt (vd thiếu E-HSMT, BR-01) → `409 INVALID_STATE` với `details.guard` (vd `"HSMT_REQUIRED"`, `"BIDDER_WITHOUT_EHSDT"`).
 
 ## Endpoint
 Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=LANH_DAO.
@@ -44,39 +49,41 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | PUT | `/packages/{id}/assignments` | A | `{user_ids:[]}` |
 | POST | `/packages/{id}/bidders` | A, C(P) | DRAFT |
 | PATCH/DELETE | `/packages/{id}/bidders/{bid}` | A, C(P) | DRAFT |
-| POST | `/packages/{id}/documents` | A, C(P) | multipart `file`, `kind`, `bidder_id?`; DRAFT |
+| POST | `/packages/{id}/documents` | A, C(P) | multipart `file`, `kind`, `bidder_id?`; `HSMT`/`EHSDT` khi DRAFT; `EHSDT_CLARIFICATION` (bắt buộc `bidder_id`) khi EXPERT_REVIEW (BR-19) |
 | GET | `/documents/{id}/pdf` | theo quyền gói / mọi vai trò cho KB | Stream PDF (hỗ trợ Range) |
-| GET | `/documents/{id}/pages/{n}` | như trên | Text trang (để tô sáng trích dẫn) |
+| GET | `/documents/{id}/pages/{n}` | như trên | `{text, text_source, is_scanned}` — panel OCR / tô sáng trích dẫn (DEC-052) |
 | POST | `/packages/{id}/start` | A, C(P) | DRAFT → PROCESSING, enqueue |
 | GET | `/packages/{id}/steps` | A, L, C(P) | Bước pipeline + trạng thái |
-| POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, enqueue |
+| POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, đặt PENDING + chạy lại dây chuyền (BR-19) |
 | GET | `/packages/{id}/bidders/{bid}/evaluations` | A, L, C(P) | Theo `form`; gồm citations, tool_calls |
 | PUT | `/evaluations/{id}/expert` | C(P) | `{expert_result, expert_comment}`; chỉ EXPERT_REVIEW |
+| POST | `/packages/{id}/bidders/{bid}/reevaluate` | A, C(P) | `{criterion_ids:[]}`; chỉ EXPERT_REVIEW; đặt EVALUATE về PENDING (BR-19) |
 | POST | `/packages/{id}/submit` | C(P) | EXPERT_REVIEW → LEADER_REVIEW |
 | POST | `/packages/{id}/approve` | L | LEADER_REVIEW → COMPLETED |
 | POST | `/packages/{id}/return` | L | `{reason}` → EXPERT_REVIEW |
 | GET | `/packages/{id}/summary` | A, L, C(P) | Bảng so sánh nhà thầu |
-| POST | `/packages/{id}/exports` | A, L, C(P) | Enqueue job xuất; trả `export_id` |
+| POST | `/packages/{id}/exports` | A, L, C(P) | Tạo bước EXPORT (luồng HEAVY); trả `export_id` |
+| GET | `/packages/{id}/llm-usage` | A | Tổng token/chi phí theo vai trò model và bước (DEC-059) |
 | GET | `/exports/{id}` | như gói | Trạng thái / tải zip |
 | GET/POST | `/criteria-sets` | GET: A, C; POST: A | Bộ mẫu |
 | GET/PUT | `/criteria-sets/{id}` | A (mẫu); C(P) (bộ của gói, DRAFT) | Cây tiêu chí |
 | GET | `/kb/documents` | A, C, L | Danh sách |
 | POST | `/kb/documents` | A | multipart + `doc_key,title,kb_type,effective_date`; cùng `doc_key` → version+1, bản cũ SUPERSEDED |
 | GET | `/kb/documents/{id}` | A, C, L | Metadata + chunks + versions |
-| GET | `/health` | công khai | `{db, redis}` |
+| GET | `/health` | công khai | `{db, worker}` — `db`: `ok`/`error` (503 khi `error`); `worker`: `ok`/`stale`/`unknown` theo `worker_heartbeats` trong 60 s gần nhất |
 
 ## Payload mẫu
 `GET /packages/{id}/bidders/{bid}/evaluations?form=MAU_02`
 ```json
 { "items": [{
-  "id": "4c1e…", "criterion": {"code": "3.2", "title": "Doanh thu bình quân hằng năm", "requirement": "Doanh thu bình quân 3 năm gần nhất ≥ 8.000.000.000 VND", "kind": "QUANTITATIVE"},
+  "id": "4c1e…", "criterion": {"code": "3.2", "title": "Doanh thu bình quân hằng năm", "requirement": "Doanh thu bình quân 3 năm gần nhất ≥ 8.000.000.000 VND", "kind": "QUANTITATIVE", "requires_visual": false},
   "ai_result": "DAT", "ai_reason": "Doanh thu bình quân 723.967.659.426 ≥ 8.000.000.000",
   "uncertain_reasons": [],
   "extracted_fields": {"doanh_thu_2023": "…", "doanh_thu_2024": "…", "doanh_thu_2025": "…"},
   "calculation_steps": [{"step": 1, "description": "Bình quân 3 năm", "expression": "round_vnd(avg([d23, d24, d25]))", "result": "723967659426"},
                         {"step": 2, "description": "So ngưỡng", "expression": "bq >= 8000000000", "result": "True"}],
-  "replay_ok": true,
-  "citations": [{"file_name": "HSDT_NangLucTaiChinh.pdf", "page_number": 12, "exact_quote": "Doanh thu năm 2025: …", "quote_verified": true, "document_id": "…"}],
+  "replay_ok": true, "ai_changed": false,
+  "citations": [{"file_name": "HSDT_NangLucTaiChinh.pdf", "page_number": 12, "exact_quote": "Doanh thu năm 2025: …", "quote_verified": true, "text_source": "PDF_TEXT", "document_id": "…"}],
   "expert_result": null, "expert_comment": null
 }]}
 ```

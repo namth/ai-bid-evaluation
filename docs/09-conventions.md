@@ -8,15 +8,18 @@ backend/
     core/            # config.py (pydantic-settings), security.py, llm_client.py, db.py, errors.py, deps.py (RBAC + phạm vi gói)
     models/          # SQLAlchemy 2.0 declarative, async
     schemas/         # Pydantic v2 (request/response + LLM output)
-    services/        # ingest/, eval/ (retrieval, agent, verification), calc_tool.py, excel/, kb/, state_machine.py, audit.py
-    workers/         # ARQ: settings.py, tasks.py
+    services/        # ingest/, eval/ (retrieval, agent, verification), calc_tool.py, numbers.py (số + ngày VN), pii.py, excel/, kb/, state_machine.py, audit.py, pipeline.py (tạo bước + dây chuyền)
+    workers/         # queue.py (SKIP LOCKED + LISTEN/NOTIFY), runner.py (luồng HEAVY/LLM), steps/ (mỗi step_type một module)
   alembic/
   tests/             # unit/, integration/, fakes/ (fake LLM)
-  eval/              # bộ đánh giá model thật (make eval)
+  eval/              # bộ đánh giá model thật (make eval); spike/ (TASK-000)
   pyproject.toml
-frontend/
-  app/ components/ lib/api/ (sinh từ OpenAPI) lib/ hooks/
-deploy/  docker-compose.yml  docker-compose.test.yml  Caddyfile  .env.example
+frontend/            # Vite SPA (DEC-058)
+  src/ (routes/ components/ lib/api/ (sinh từ OpenAPI) lib/ hooks/)  index.html  vite.config.ts
+deploy/  docker-compose.yml  docker-compose.test.yml  Caddyfile  Dockerfile.caddy  .env.example
+.pre-commit-config.yaml   # gitleaks + chặn file dữ liệu (DEC-047)
+tools/check_data_files.py # hook chặn file dữ liệu/bí mật (dùng cả trong make lint)
+Makefile
 prototype/  samples/  docs/
 ```
 
@@ -31,6 +34,7 @@ prototype/  samples/  docs/
 | Biến môi trường | `UPPER_SNAKE` |
 
 ## Backend
+- App tạo bằng factory: `uvicorn --factory app.main:create_app` (không tạo app lúc import).
 - SQLAlchemy async, session theo request (`Depends`); service không gọi `commit()` trong vòng lặp lớn trừ pipeline cuốn chiếu (commit mỗi cụm).
 - Kiểm quyền tập trung ở `core/deps.py`: `require_role(...)`, `get_package_scoped(id)` (trả 404 khi ngoài phạm vi).
 - Mọi thay đổi trạng thái gói qua `services/state_machine.py`; mọi ghi KQ chuyên gia/chuyển trạng thái gọi `services/audit.py` trong **cùng transaction**.
@@ -38,7 +42,7 @@ prototype/  samples/  docs/
 - Lint: `ruff check`, `ruff format`, `mypy --strict app/services app/core`.
 
 ## Frontend
-- App Router; server component cho layout, client component cho tương tác.
+- Vite + React + React Router (SPA tĩnh, DEC-058); route theo docs/03; build `frontend/dist` do Caddy phục vụ.
 - State server: TanStack Query; form: react-hook-form + zod; không Redux.
 - Client API sinh từ `/openapi.json` (`openapi-typescript`), không viết tay kiểu response.
 - PDF viewer: `react-pdf`; nhảy trang bằng `pageNumber`, tô sáng bằng tìm `exact_quote` trong text layer.
@@ -47,4 +51,5 @@ prototype/  samples/  docs/
 ## Git
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`), tiếng Việt hoặc Anh, kèm mã task: `feat(eval): agent tool tính [TASK-012]`.
 - Nhánh `feat/TASK-NNN-mo-ta`; `main` luôn xanh (CI: ruff, mypy, pytest, eslint, tsc, build).
-- Không commit: `.env*` (trừ `.env.example`), `data/`, `samples/*` trừ `samples/README.md` và file đã ẩn danh (DEC-019).
+- Không commit: `.env*` (trừ `.env.example`), `data/`, `samples/*` trừ `samples/README.md` và file đã ẩn danh (DEC-019); bộ phối hợp cũ `handoff/`, `scripts/`, `.agents/`, `AGENTS.md` (DEC-047).
+- Repo **public**: cài `pre-commit install` sau khi clone; hook chạy `gitleaks` và chặn `.xlsx/.pdf/.docx/.dump` ngoài `samples/*-an-danh.*` và `backend/tests/fixtures/` (DEC-047). Fixture test là dữ liệu sinh hoặc đã ẩn danh.
