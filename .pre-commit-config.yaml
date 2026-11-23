@@ -1,0 +1,13 @@
+# Repo public (DEC-047): quét bí mật + chặn file dữ liệu. Cài: pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: chan-file-du-lieu
+        name: Chặn file dữ liệu/bí mật
+        entry: python3 tools/check_data_files.py
+        language: system
+        pass_filenames: true
