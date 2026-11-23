@@ -1,0 +1,37 @@
+# Caddy: HTTPS Let's Encrypt, /api/* → api, còn lại → SPA tĩnh (docs/05, docs/10, DEC-032, DEC-058)
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		# style 'unsafe-inline': text layer của pdf.js đặt style inline; blob: cho pdf.js worker
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /api/* {
+		# MAX_UPLOAD_MB (200) + đệm multipart; api kiểm kích thước chính xác
+		request_body {
+			max_size 210MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		# Vite băm tên file trong /assets → cache lâu; index.html (mọi route SPA) luôn hỏi lại
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@notAssets not path /assets/*
+		header @notAssets Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

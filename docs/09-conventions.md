@@ -9,14 +9,15 @@ backend/
     models/          # SQLAlchemy 2.0 declarative, async
     schemas/         # Pydantic v2 (request/response + LLM output)
     services/        # ingest/, eval/ (retrieval, agent, verification), calc_tool.py, numbers.py (số + ngày VN), pii.py, excel/, kb/, state_machine.py, audit.py, pipeline.py (tạo bước + dây chuyền)
-    workers/         # queue.py (SKIP LOCKED + LISTEN/NOTIFY), runner.py (luồng HEAVY/LLM), steps/ (mỗi step_type một module)
+    workers/         # queue.py (SKIP LOCKED + LISTEN/NOTIFY), runner.py (điểm vào `python -m app.workers.runner`, luồng HEAVY/LLM), steps/ (mỗi step_type một module)
   alembic/
   tests/             # unit/, integration/, fakes/ (fake LLM)
   eval/              # bộ đánh giá model thật (make eval); spike/ (TASK-000)
-  pyproject.toml
+  pyproject.toml  uv.lock
+  Dockerfile       # 2 target: api (không LibreOffice), worker (+ LibreOffice)
 frontend/            # Vite SPA (DEC-058)
   src/ (routes/ components/ lib/api/ (sinh từ OpenAPI) lib/ hooks/)  index.html  vite.config.ts
-deploy/  docker-compose.yml  docker-compose.test.yml  Caddyfile  Dockerfile.caddy  .env.example
+deploy/  docker-compose.yml  docker-compose.dev.yml (lớp phủ dev)  docker-compose.test.yml  Caddyfile  Dockerfile.caddy  .env.example
 .pre-commit-config.yaml   # gitleaks + chặn file dữ liệu (DEC-047)
 tools/check_data_files.py # hook chặn file dữ liệu/bí mật (dùng cả trong make lint)
 Makefile

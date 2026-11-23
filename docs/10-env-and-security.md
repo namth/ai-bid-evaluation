@@ -19,7 +19,8 @@ LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=sk-or-xxxxxxxx
 LLM_MODEL=qwen/qwen-2.5-32b-instruct
 LLM_TIMEOUT_S=120
-LLM_EXTRA_BODY_JSON=             # production (DEC-057), vd {"provider":{"zdr":true,"data_collection":"deny"}} — xác minh tên tham số OpenRouter ở TASK-000
+# production (DEC-057), vd {"provider":{"zdr":true,"data_collection":"deny"}} — xác minh tên tham số OpenRouter ở TASK-000
+LLM_EXTRA_BODY_JSON=
 PII_REDACTION=true
 VISION_MODEL=qwen/qwen-2.5-vl-72b-instruct
 EMBEDDING_BASE_URL=
@@ -49,6 +50,7 @@ DISK_MIN_FREE_GB=5
 BOOTSTRAP_ADMIN_EMAIL=admin@example.com
 BOOTSTRAP_ADMIN_PASSWORD=change-me-strong
 ```
+Khối trên khớp đúng các trường của `core/config.py` (kiểm bằng test). `deploy/.env.example` thêm một biến chỉ dành cho compose: `POSTGRES_PASSWORD` khởi tạo container postgres và được compose ghép vào `DATABASE_URL` của api/worker; `DATABASE_URL` trong file chỉ dùng khi chạy backend ngoài compose.
 
 ## Chính sách bảo mật
 | Mảng | Quy định |

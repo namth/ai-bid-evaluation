@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1.7
+# Caddy phục vụ SPA đã build sẵn (DEC-058): build frontend/dist bằng node, image cuối chỉ có file tĩnh.
+# Build context là gốc repo (xem deploy/docker-compose.yml). Cần frontend/ từ TASK-006.
+
+FROM node:22-alpine AS build
+WORKDIR /src
+RUN corepack enable
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
+COPY frontend/ ./
+RUN pnpm build
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /src/dist /srv

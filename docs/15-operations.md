@@ -3,14 +3,15 @@
 ## Môi trường
 | Môi trường | Nơi chạy | Compose | Ghi chú |
 |---|---|---|---|
-| dev | máy lập trình | `deploy/docker-compose.yml` + `docker-compose.override.yml` (hot reload backend); frontend `pnpm dev` (Vite, cổng 5173) proxy `/api` | LLM OpenRouter hoặc fake |
+| dev | máy lập trình | `deploy/docker-compose.yml` + `deploy/docker-compose.dev.yml` (hot reload backend, cổng chỉ trên localhost; không đặt tên `override` để production không tự nạp); frontend `pnpm dev` (Vite, cổng 5173) proxy `/api` | LLM OpenRouter hoặc fake |
 | test | máy lập trình / CI | `deploy/docker-compose.test.yml` | Postgres `localhost:55432`, LLM fake |
 | production | VPS 4GB (DEC-004) | `deploy/docker-compose.yml` | Caddy HTTPS (DEC-032) |
 
 ## Triển khai lần đầu
 1. VPS Ubuntu LTS, cài Docker + compose plugin; firewall chỉ mở 22, 80, 443; bật swap 2GB (đệm khi LibreOffice convert).
 2. Trỏ DNS `DOMAIN` về VPS.
-3. `cp deploy/.env.example deploy/.env`, điền giá trị thật (không commit); production đặt `LLM_EXTRA_BODY_JSON` bật ZDR và `PII_REDACTION=true` (DEC-057).
+3. `cp deploy/.env.example deploy/.env`, điền giá trị thật (không commit); production đặt `LLM_EXTRA_BODY_JSON` bật ZDR và `PII_REDACTION=true` (DEC-057); `POSTGRES_PASSWORD` là mật khẩu DB duy nhất cần đặt (compose tự ghép `DATABASE_URL`).
+   `mkdir -p data && sudo chown 10001:10001 data` (api/worker chạy với uid 10001, ghi `data/uploads`, `data/exports`).
 4. `docker compose -f deploy/docker-compose.yml up -d --build` (image caddy tự build SPA).
 5. `docker compose exec api alembic upgrade head`.
 6. `docker compose exec api python -m app.scripts.bootstrap_admin` (đọc `BOOTSTRAP_ADMIN_*`, chạy một lần, sau đó xóa biến khỏi `.env`).
