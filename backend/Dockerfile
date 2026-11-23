@@ -20,6 +20,9 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-ins
 
 FROM python-base AS api
 COPY --from=builder /opt/venv /opt/venv
+# Migration chạy từ container api (docs/15): `alembic upgrade head` bằng MIGRATION_DATABASE_URL
+COPY alembic.ini ./
+COPY alembic ./alembic
 COPY app ./app
 USER dauthau
 EXPOSE 8000

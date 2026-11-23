@@ -12,7 +12,9 @@ REFRESH_TOKEN_TTL_DAYS=7
 CORS_ORIGINS=http://localhost:5173
 
 # DB (đồng thời là hàng đợi — DEC-054)
-DATABASE_URL=postgresql+asyncpg://dauthau:change-me@postgres:5432/dauthau
+DATABASE_URL=postgresql+asyncpg://dauthau_app:change-me-app@postgres:5432/dauthau
+# Role chủ sở hữu, chỉ Alembic dùng (DEC-061); trống = dùng DATABASE_URL (chỉ dev)
+MIGRATION_DATABASE_URL=postgresql+asyncpg://dauthau:change-me@postgres:5432/dauthau
 
 # LLM (OpenAI-compatible) — DEC-003
 LLM_BASE_URL=https://openrouter.ai/api/v1
@@ -50,7 +52,7 @@ DISK_MIN_FREE_GB=5
 BOOTSTRAP_ADMIN_EMAIL=admin@example.com
 BOOTSTRAP_ADMIN_PASSWORD=change-me-strong
 ```
-Khối trên khớp đúng các trường của `core/config.py` (kiểm bằng test). `deploy/.env.example` thêm một biến chỉ dành cho compose: `POSTGRES_PASSWORD` khởi tạo container postgres và được compose ghép vào `DATABASE_URL` của api/worker; `DATABASE_URL` trong file chỉ dùng khi chạy backend ngoài compose.
+Khối trên khớp đúng các trường của `core/config.py` (kiểm bằng test). `deploy/.env.example` thêm hai biến chỉ dành cho compose (DEC-061): `POSTGRES_PASSWORD` (role chủ sở hữu `dauthau`, khởi tạo container postgres) và `APP_DB_PASSWORD` (role ứng dụng `dauthau_app`, tạo bằng `deploy/initdb/`). Compose tự ghép `DATABASE_URL` (api, worker) và `MIGRATION_DATABASE_URL` (chỉ api) từ hai biến này; hai URL trong file chỉ dùng khi chạy backend ngoài compose.
 
 ## Chính sách bảo mật
 | Mảng | Quy định |
@@ -66,7 +68,7 @@ Khối trên khớp đúng các trường của `core/config.py` (kiểm bằng 
 | Mạng | Chỉ Caddy publish 80/443; Postgres trong network nội bộ (DEC-032) |
 | Dữ liệu nhạy cảm | E-HSDT chứa giá dự thầu, CCCD, SĐT → không log nội dung; log che email/SĐT; file mẫu thật không commit (DEC-019) |
 | Gửi LLM bên thứ ba | DEC-057: production bật ZDR + allowlist nhà cung cấp; text gửi chat/embedding được ẩn danh CCCD/SĐT/email có hoàn nguyên (BR-20); **rủi ro còn lại được chấp nhận**: ảnh trang scan gửi Vision không che. Cần pháp chế xác nhận việc chuyển dữ liệu ra nước ngoài (Nghị định 13/2023, Luật Bảo vệ dữ liệu cá nhân 2025). GĐ2 (Ollama) loại bỏ rủi ro |
-| Kiểm toán | `audit_logs` chỉ INSERT (DEC-021) |
+| Kiểm toán | `audit_logs` chỉ INSERT (DEC-021): trigger + role `dauthau_app` không có UPDATE/DELETE (DEC-061) |
 | Repo public | pre-commit `gitleaks` + chặn file dữ liệu (DEC-047); không commit dữ liệu thật, kể cả trong fixture |
 | Header | Caddy: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, CSP mặc định `self` (cho phép `blob:` cho pdf.js worker) |
 

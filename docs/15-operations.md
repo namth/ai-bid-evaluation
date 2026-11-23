@@ -13,7 +13,7 @@
 3. `cp deploy/.env.example deploy/.env`, điền giá trị thật (không commit); production đặt `LLM_EXTRA_BODY_JSON` bật ZDR và `PII_REDACTION=true` (DEC-057); `POSTGRES_PASSWORD` là mật khẩu DB duy nhất cần đặt (compose tự ghép `DATABASE_URL`).
    `mkdir -p data && sudo chown 10001:10001 data` (api/worker chạy với uid 10001, ghi `data/uploads`, `data/exports`).
 4. `docker compose -f deploy/docker-compose.yml up -d --build` (image caddy tự build SPA).
-5. `docker compose exec api alembic upgrade head`.
+5. `docker compose exec api alembic upgrade head` (dùng `MIGRATION_DATABASE_URL` — role chủ sở hữu; role `dauthau_app` đã được `deploy/initdb/` tạo khi khởi tạo volume, DEC-061).
 6. `docker compose exec api python -m app.scripts.bootstrap_admin` (đọc `BOOTSTRAP_ADMIN_*`, chạy một lần, sau đó xóa biến khỏi `.env`).
 7. Kiểm tra `https://<DOMAIN>/api/v1/health`.
 
@@ -22,6 +22,13 @@
 
 ## Migration chạy tay
 _(chưa có)_
+
+## Role DB (DEC-061)
+Volume Postgres đã có từ trước (initdb không chạy lại) → tạo role ứng dụng một lần rồi chạy migration:
+```bash
+docker compose -f deploy/docker-compose.yml exec postgres psql -U dauthau -d dauthau -v pw="$APP_DB_PASSWORD" -c "CREATE ROLE dauthau_app LOGIN PASSWORD :'pw'"
+```
+Đổi mật khẩu app: `ALTER ROLE dauthau_app PASSWORD …` rồi sửa `APP_DB_PASSWORD` trong `deploy/.env`, `docker compose up -d api worker`.
 
 ## Cấu hình sau deploy
 - Admin upload văn bản Kho tri thức (Luật Đấu thầu, Nghị định hướng dẫn, quy định nội bộ).

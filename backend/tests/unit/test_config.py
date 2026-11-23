@@ -90,18 +90,35 @@ def test_embedding_rieng(make_settings: MakeSettings) -> None:
         ({"SECRET_KEY": "short-but-sixteen!!"}, "SECRET_KEY"),
         ({"PII_REDACTION": "false"}, "PII_REDACTION"),
         ({"BOOTSTRAP_ADMIN_PASSWORD": "ngan"}, "BOOTSTRAP_ADMIN_PASSWORD"),
+        ({"MIGRATION_DATABASE_URL": None}, "MIGRATION_DATABASE_URL"),
+        ({"MIGRATION_DATABASE_URL": "postgresql+asyncpg://dauthau_app:x@db/d"}, "MIGRATION_DATABASE_URL"),
     ],
 )
 def test_chan_cau_hinh_yeu_o_production(
-    make_settings: MakeSettings, overrides: dict[str, str], message: str
+    make_settings: MakeSettings, overrides: dict[str, str | None], message: str
 ) -> None:
     with pytest.raises(ValidationError, match=message):
-        make_settings(**{"APP_ENV": "production", "SECRET_KEY": "x" * 48, **overrides})
+        make_settings(**{**PROD, **overrides})
+
+
+PROD: dict[str, str | None] = {
+    "APP_ENV": "production",
+    "SECRET_KEY": "x" * 48,
+    "DATABASE_URL": "postgresql+asyncpg://dauthau_app:x@db/dauthau",
+    "MIGRATION_DATABASE_URL": "postgresql+asyncpg://dauthau:y@db/dauthau",
+}
 
 
 def test_production_hop_le(make_settings: MakeSettings) -> None:
-    s = make_settings(APP_ENV="production", SECRET_KEY="x" * 48)
+    s = make_settings(**PROD)
     assert s.PII_REDACTION is True
+    assert s.migration_database_url.startswith("postgresql+asyncpg://dauthau:")
+
+
+def test_migration_url_mac_dinh_dung_database_url(make_settings: MakeSettings) -> None:
+    s = make_settings()
+    assert s.MIGRATION_DATABASE_URL is None
+    assert s.migration_database_url == s.DATABASE_URL
 
 
 def test_gia_tri_ngoai_mien(make_settings: MakeSettings) -> None:

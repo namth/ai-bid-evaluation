@@ -36,8 +36,10 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # Ghép từ POSTGRES_PASSWORD để không phải khai mật khẩu hai nơi
-      DATABASE_URL: postgresql+asyncpg://dauthau:${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong deploy/.env}@postgres:5432/dauthau
+      # Ghép URL từ mật khẩu để không khai hai nơi (DEC-061): app dùng role dauthau_app,
+      # chỉ api giữ URL role chủ sở hữu để chạy `alembic upgrade head`
+      DATABASE_URL: postgresql+asyncpg://dauthau_app:${APP_DB_PASSWORD:?Đặt APP_DB_PASSWORD trong deploy/.env}@postgres:5432/dauthau
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://dauthau:${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong deploy/.env}@postgres:5432/dauthau
     volumes:
       - ../data:/data
     expose:
@@ -61,7 +63,8 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://dauthau:${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong deploy/.env}@postgres:5432/dauthau
+      DATABASE_URL: postgresql+asyncpg://dauthau_app:${APP_DB_PASSWORD:?Đặt APP_DB_PASSWORD trong deploy/.env}@postgres:5432/dauthau
+      MIGRATION_DATABASE_URL: ""
     volumes:
       - ../data:/data
     depends_on:
@@ -78,6 +81,7 @@ services:
       POSTGRES_USER: dauthau
       POSTGRES_DB: dauthau
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong deploy/.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Đặt APP_DB_PASSWORD trong deploy/.env}
     command:
       - postgres
       - -c
@@ -92,6 +96,7 @@ services:
       - max_connections=50
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dauthau -d dauthau"]
       interval: 5s

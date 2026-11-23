@@ -86,8 +86,14 @@ Unique `(step_type, step_key)`. Index `(package_id, status)`; index một phần
 
 ### audit_logs (chỉ INSERT — DEC-021)
 `id bigserial`, `actor_id → users null` (null = hệ thống), `action varchar(50)` (vd `PACKAGE_STATUS_CHANGED`, `EXPERT_RESULT_SET`, `CLARIFICATION_UPLOADED`, `REEVALUATE_REQUESTED`, `AI_RESULT_CHANGED`), `entity varchar(50)`, `entity_id uuid`, `before jsonb`, `after jsonb`, `ip inet null`, `created_at`.
-Bảo vệ: trigger `BEFORE UPDATE OR DELETE` raise exception; role ứng dụng chỉ có `INSERT, SELECT` (TC-05). Migration chạy bằng role chủ sở hữu riêng.
+Bảo vệ: trigger `BEFORE UPDATE OR DELETE` (mỗi dòng) và `BEFORE TRUNCATE` raise SQLSTATE `DT002`, chặn cả role chủ sở hữu; role ứng dụng chỉ có `INSERT, SELECT` (TC-05). Migration chạy bằng role chủ sở hữu riêng (DEC-061).
 
 ## Bất biến cấp DB
-- `packages.status='COMPLETED'` ⇒ trigger chặn UPDATE `evaluations`, `criteria`, `bidders`, `documents` thuộc gói (TC-06).
+- `packages.status='COMPLETED'` ⇒ trigger chặn INSERT/UPDATE/DELETE `evaluations`, `criteria`, `criteria_sets`, `bidders`, `documents` thuộc gói, và UPDATE/DELETE chính dòng `packages` (TC-06). Lỗi SQLSTATE `DT001`; API ánh xạ thành `409 INVALID_STATE` (docs/07).
 - Không cột số thực cho tiền (TC-04); `cost_usd` là `numeric`.
+- `pipeline_steps`: trigger `AFTER INSERT OR UPDATE OF status … WHEN (NEW.status = 'PENDING')` gọi `pg_notify('pipeline_steps', queue)`.
+
+## Role & migration (DEC-061)
+- `dauthau` (chủ sở hữu) chạy `alembic upgrade head`; `dauthau_app` là role của api/worker.
+- Migration `0001` tạo extension `citext`, `vector`; cấp quyền cho role trong `DATABASE_URL` (bỏ qua nếu trùng role đang chạy migration) và `ALTER DEFAULT PRIVILEGES` cho bảng tạo sau. Bảng mới cần quyền đặc biệt (như `audit_logs`) phải tự `REVOKE` trong migration của nó.
+- Model ở `app/models/` là nguồn của autogenerate; test kiểm `alembic check` không có khác biệt và `downgrade base` gỡ sạch bảng + enum.

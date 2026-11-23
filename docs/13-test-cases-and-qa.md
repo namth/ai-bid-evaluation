@@ -1,6 +1,6 @@
 # 13 — Test case & QA
 
-Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.test.yml`, LLM fake — DEC-044), E = E2E Playwright, M = thủ công/eval. Lệnh: `make test` (U+I), `make e2e`, `make eval`.
+Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.test.yml`, LLM fake — DEC-044), E = E2E Playwright, M = thủ công/eval. Lệnh: `make test` (U+I), `make e2e`, `make eval`. Test I tự bỏ qua khi Postgres test chưa chạy; CI đặt `DAUTHAU_REQUIRE_DB=1` để biến thành lỗi. DB test: role `dauthau`/`test` (chủ sở hữu) và `dauthau_app`/`test_app` (ứng dụng), ghi đè bằng `TEST_MIGRATION_DATABASE_URL`/`TEST_DATABASE_URL`.
 
 ## Bất biến (ưu tiên cao nhất)
 | TC | Bất biến | Mức | Kịch bản → Kỳ vọng |
@@ -8,8 +8,8 @@ Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.tes
 | TC-01 | INV-1 tool tính an toàn | U | `__import__('os')`, `x.__class__`, `open()`, lambda, biểu thức > 500 ký tự → lỗi `CALC_REJECTED`; `avg([1,2])`, `a >= b` → OK |
 | TC-02 | INV-3 tiền Decimal/làm tròn | U | `round_vnd(avg([2171902978277, …]))` đúng ROUND_HALF_UP; `0.5 → 1`, `2.5 → 3`; không trả float |
 | TC-03 | BR-10 parser số VN | U | bảng ≥ 15 ca: `24.843.500.000`, `723.967.659.425,6666`, `8 tỷ`, `1,234,567`, `1.5` → UNPARSEABLE, `432.300.000 VND` |
-| TC-04 | INV-3 không float cho tiền | I | Introspect schema: không cột `real/double precision`; grep `float(` trong `app/services` = 0 |
-| TC-05 | INV-4 audit chỉ INSERT | I | `UPDATE/DELETE audit_logs` bằng role app → lỗi |
+| TC-04 | INV-3 không float cho tiền | I | Introspect schema: không cột `real/double precision`, tiền là `bigint`; quét AST `app/` không có lời gọi `float(...)` (tests/unit/test_no_float.py) |
+| TC-05 | INV-4 audit chỉ INSERT | I | `UPDATE/DELETE/TRUNCATE audit_logs` bằng role app → `42501`; bằng role chủ sở hữu → trigger `DT002` |
 | TC-06 | INV-5 Hoàn tất bất biến | I | Gói COMPLETED: PUT expert / PATCH gói / thêm file → 409; UPDATE trực tiếp `evaluations` → trigger lỗi |
 | TC-07 | BR-01 máy trạng thái | I | Mọi cặp chuyển hợp lệ OK + audit; mọi cặp không hợp lệ → 409; guard thiếu file → 409 |
 | TC-08 | INV-8 phạm vi dữ liệu | I | CV không được phân công: GET/PUT gói, evaluation, `documents/{id}/pdf` → 404; LĐ GET OK, PUT expert → 403 |

@@ -12,8 +12,13 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 _WEAK_SECRET_PREFIX = "change-me"  # noqa: S105 — giá trị giả trong .env.example
+
+
+def _db_user(url: str) -> str | None:
+    return make_url(url).username
 
 
 class Settings(BaseSettings):
@@ -30,6 +35,8 @@ class Settings(BaseSettings):
 
     # DB (đồng thời là hàng đợi — DEC-054)
     DATABASE_URL: str
+    # Role chủ sở hữu, chỉ dùng cho Alembic (DEC-061); trống = dùng DATABASE_URL (chỉ dev)
+    MIGRATION_DATABASE_URL: str | None = None
 
     # LLM (OpenAI-compatible) — DEC-003
     LLM_BASE_URL: str
@@ -89,6 +96,7 @@ class Settings(BaseSettings):
         return v
 
     @field_validator(
+        "MIGRATION_DATABASE_URL",
         "EMBEDDING_BASE_URL",
         "EMBEDDING_API_KEY",
         "BOOTSTRAP_ADMIN_EMAIL",
@@ -109,6 +117,10 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY production phải ngẫu nhiên, ≥ 32 ký tự")
         if not self.PII_REDACTION:
             raise ValueError("Production bắt buộc PII_REDACTION=true (DEC-057)")
+        if not self.MIGRATION_DATABASE_URL or _db_user(self.MIGRATION_DATABASE_URL) == _db_user(
+            self.DATABASE_URL
+        ):
+            raise ValueError("Production cần MIGRATION_DATABASE_URL dùng role khác DATABASE_URL (DEC-061)")
         if self.BOOTSTRAP_ADMIN_PASSWORD and len(self.BOOTSTRAP_ADMIN_PASSWORD) < 12:
             raise ValueError("BOOTSTRAP_ADMIN_PASSWORD phải ≥ 12 ký tự")
         return self
@@ -121,6 +133,10 @@ class Settings(BaseSettings):
     @property
     def embedding_api_key(self) -> str:
         return self.EMBEDDING_API_KEY or self.LLM_API_KEY
+
+    @property
+    def migration_database_url(self) -> str:
+        return self.MIGRATION_DATABASE_URL or self.DATABASE_URL
 
     @property
     def max_upload_bytes(self) -> int:

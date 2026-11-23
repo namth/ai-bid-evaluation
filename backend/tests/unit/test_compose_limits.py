@@ -82,6 +82,15 @@ def test_api_va_worker_dung_dung_target(services: dict[str, dict[str, Any]]) -> 
     assert "libreoffice" in worker_stage.lower()
 
 
+def test_role_db_tach_rieng(services: dict[str, dict[str, Any]]) -> None:
+    # DEC-061: api/worker dùng role ứng dụng; chỉ api có URL role chủ sở hữu (chạy migration)
+    for name in ("api", "worker"):
+        assert "//dauthau_app:" in services[name]["environment"]["DATABASE_URL"]
+    assert "//dauthau:" in services["api"]["environment"]["MIGRATION_DATABASE_URL"]
+    assert not services["worker"]["environment"]["MIGRATION_DATABASE_URL"]
+    assert "./initdb:/docker-entrypoint-initdb.d:ro" in services["postgres"]["volumes"]
+
+
 def test_compose_test_chi_mo_localhost() -> None:
     svcs = _compose("docker-compose.test.yml")["services"]
     assert "127.0.0.1:55432:5432" in svcs["postgres"]["ports"]  # docs/15
@@ -106,7 +115,7 @@ def test_env_example_khop_docs10() -> None:
     assert block
     example = _env_keys((DEPLOY / ".env.example").read_text(encoding="utf-8"))
     assert len(example) == len(set(example)), "biến trùng trong .env.example"
-    assert set(example) == set(_env_keys(block.group(1))) | {"POSTGRES_PASSWORD"}
+    assert set(example) == set(_env_keys(block.group(1))) | {"POSTGRES_PASSWORD", "APP_DB_PASSWORD"}
 
 
 def test_env_example_khong_co_chu_thich_cuoi_dong() -> None:
