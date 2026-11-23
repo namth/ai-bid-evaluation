@@ -5,10 +5,11 @@
 backend/
   app/
     api/v1/          # router FastAPI, mỗi phân hệ một file: auth.py, packages.py, documents.py, evaluations.py, kb.py, criteria.py, exports.py, users.py
-    core/            # config.py (pydantic-settings), security.py, llm_client.py, db.py, errors.py, deps.py (RBAC + phạm vi gói)
+    core/            # config.py (pydantic-settings), security.py (argon2, JWT, rate limit, kiểm Origin), llm_client.py, db.py (Database theo app), errors.py, deps.py (người dùng hiện tại, RBAC + phạm vi gói)
     models/          # SQLAlchemy 2.0 declarative: base.py, enums.py, core.py (người dùng/gói/tài liệu/tiêu chí), eval.py (đánh giá/hàng đợi/PII/audit)
     schemas/         # Pydantic v2 (request/response + LLM output)
     services/        # ingest/, eval/ (retrieval, agent, verification), calc_tool.py, numbers.py (số + ngày VN), pii.py, excel/, kb/, state_machine.py, audit.py, pipeline.py (tạo bước + dây chuyền)
+    scripts/         # lệnh vận hành `python -m app.scripts.<tên>`: bootstrap_admin.py
     workers/         # queue.py (SKIP LOCKED + LISTEN/NOTIFY), runner.py (điểm vào `python -m app.workers.runner`, luồng HEAVY/LLM), steps/ (mỗi step_type một module)
   alembic/           # env.py async; versions/NNNN_*.py (autogenerate từ models + trigger/grant viết tay)
   alembic.ini

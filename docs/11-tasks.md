@@ -61,4 +61,6 @@ Thứ tự đề xuất: TASK-000 và TASK-007 (song song, cần người dùng)
 ## Tồn đọng (lỗi / lệch code–docs)
 - Pháp chế xác nhận việc gửi dữ liệu E-HSDT ra nhà cung cấp LLM nước ngoài (DEC-057).
 - Chốt model + nhà cung cấp embedding sau TASK-000 (DEC-060).
+- Đặt lại mật khẩu thu hồi refresh nhưng access JWT đã cấp còn dùng được tới 15 phút (khoá và đổi vai trò có hiệu lực ngay vì đọc từ DB) — chấp nhận ở GĐ1.
+- `services/audit.py` đã có hàm `record()` từ TASK-004 (dùng cho `/users`); TASK-005 dùng lại.
 - Bộ phối hợp cũ (`handoff/`, `scripts/`, `.agents/`, `AGENTS.md`) còn ở checkout chính, không dùng nữa (DEC-047) — người dùng tự quyết định xoá.

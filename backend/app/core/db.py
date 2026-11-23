@@ -1,42 +1,53 @@
-"""Kết nối Postgres (SQLAlchemy async). Postgres đồng thời là hàng đợi pipeline (DEC-054)."""
+"""Kết nối Postgres (SQLAlchemy async). Postgres đồng thời là hàng đợi pipeline (DEC-054).
+
+Mỗi app (create_app) giữ một `Database` riêng trong `app.state.db`, tạo từ Settings của app đó —
+nhờ vậy test dựng app trỏ vào DB test mà không đụng cache toàn cục. Engine tạo lười, chưa kết nối
+cho tới truy vấn đầu tiên.
+"""
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from functools import lru_cache
+from dataclasses import dataclass
 
+from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
-
-from app.core.config import get_settings
 
 DB_PING_TIMEOUT_S = 3.0
 
 
-@lru_cache(maxsize=1)
-def get_engine() -> AsyncEngine:
-    settings = get_settings()
-    return create_async_engine(settings.DATABASE_URL, pool_pre_ping=True, pool_size=5, max_overflow=5)
+@dataclass(frozen=True)
+class Database:
+    engine: AsyncEngine
+    sessionmaker: async_sessionmaker[AsyncSession]
+
+    @classmethod
+    def from_url(cls, url: str) -> Database:
+        engine = create_async_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
+        return cls(engine, async_sessionmaker(engine, expire_on_commit=False))
+
+    async def dispose(self) -> None:
+        await self.engine.dispose()
+
+    async def ping(self) -> bool:
+        """`SELECT 1` có timeout; không ném lỗi ra ngoài."""
+        try:
+            async with asyncio.timeout(DB_PING_TIMEOUT_S):
+                async with self.engine.connect() as conn:
+                    await conn.execute(text("SELECT 1"))
+            return True
+        except Exception:
+            return False
 
 
-@lru_cache(maxsize=1)
-def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
-    return async_sessionmaker(get_engine(), expire_on_commit=False)
+def get_database(request: Request) -> Database:
+    db: Database = request.app.state.db
+    return db
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    """Dependency FastAPI: một session cho mỗi request."""
-    async with get_sessionmaker()() as session:
+async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+    """Dependency FastAPI: một session cho mỗi request; endpoint tự commit."""
+    async with get_database(request).sessionmaker() as session:
         yield session
-
-
-async def ping_db() -> bool:
-    """`SELECT 1` có timeout; không ném lỗi ra ngoài."""
-    try:
-        async with asyncio.timeout(DB_PING_TIMEOUT_S):
-            async with get_engine().connect() as conn:
-                await conn.execute(text("SELECT 1"))
-        return True
-    except Exception:
-        return False

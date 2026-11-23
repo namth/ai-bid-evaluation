@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
-from app.core.db import ping_db
+from app.core.db import get_database
 
 router = APIRouter(tags=["health"])
 
@@ -21,8 +21,8 @@ class HealthOut(BaseModel):
     worker: Literal["ok", "stale", "unknown"]
 
 
-def get_db_pinger() -> DbPinger:
-    return ping_db
+def get_db_pinger(request: Request) -> DbPinger:
+    return get_database(request).ping
 
 
 @router.get("/health", response_model=HealthOut)

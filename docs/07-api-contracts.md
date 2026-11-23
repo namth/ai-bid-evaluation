@@ -30,17 +30,19 @@ Tiền tố `/api/v1` (DEC-034). JSON UTF-8. Xác thực bằng cookie `access_t
 
 Guard chuyển trạng thái không đạt (vd thiếu E-HSMT, BR-01) → `409 INVALID_STATE` với `details.guard` (vd `"HSMT_REQUIRED"`, `"BIDDER_WITHOUT_EHSDT"`).
 
+POST/PUT/PATCH/DELETE thiếu `Origin` hoặc `Origin` ngoài danh sách cho phép → `403 FORBIDDEN` với `details.guard="ORIGIN_MISMATCH"` (docs/10). `429 RATE_LIMITED` luôn có `details.retry_after_s`.
+
 ## Endpoint
 Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=LANH_DAO.
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| POST | `/auth/login` | công khai | `{email,password}` → 200 + set cookie; 5 lần sai/15 phút → khóa 15 phút |
-| POST | `/auth/refresh` | cookie refresh | Xoay vòng refresh token |
-| POST | `/auth/logout` | đã đăng nhập | Thu hồi refresh |
+| POST | `/auth/login` | công khai | `{email,password}` → 200 `{id,email,full_name,role}` + set cookie `access_token`, `refresh_token`; 5 lần sai liên tiếp → khóa 15 phút (`429`, `details.retry_after_s`); 10 lần/phút/IP |
+| POST | `/auth/refresh` | cookie refresh | Xoay vòng refresh token, trả như login; token cũ dùng lại → 401 (quá 10 s thì thu hồi mọi phiên của người dùng — DEC-062) |
+| POST | `/auth/logout` | công khai | 204; thu hồi refresh trong cookie (nếu có) và xoá cookie — không đòi access còn hạn |
 | GET | `/auth/me` | đã đăng nhập | `{id,email,full_name,role}` |
-| GET/POST | `/users` | A | Danh sách / tạo |
-| PATCH | `/users/{id}` | A | Đổi vai trò, khóa/mở, đặt lại mật khẩu |
+| GET/POST | `/users` | A | GET `{items:[{id,email,full_name,role,is_active,locked_until,created_at}]}`; POST `{email,full_name,role,password}` → 201, audit `USER_CREATED`; trùng email → `409 DUPLICATE` |
+| PATCH | `/users/{id}` | A | `{full_name?, role?, is_active?, password?}`; đổi vai trò/khóa/đặt lại mật khẩu thu hồi refresh của người đó; `is_active=true` xoá khoá đăng nhập; Admin tự khóa/tự hạ quyền → `409 INVALID_STATE` `details.guard="SELF_LOCKOUT"`; audit `USER_UPDATED` |
 | GET | `/audit-logs` | A | Lọc `actor_id, entity, from, to`, phân trang |
 | GET | `/packages` | A, L, C(P) | Lọc `status, q, page` |
 | POST | `/packages` | A, C | Tạo + nhân bản bộ tiêu chí mẫu `template_set_id` |

@@ -58,7 +58,10 @@ def _build_app(settings: Settings, db_ok: bool = True) -> FastAPI:
 async def client(make_settings: Callable[..., Settings]) -> AsyncIterator[httpx.AsyncClient]:
     app = _build_app(make_settings())
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    # DOMAIN mặc định localhost → Origin hợp lệ cho POST (kiểm CSRF)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers={"Origin": "https://localhost"}
+    ) as c:
         yield c
 
 

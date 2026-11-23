@@ -57,8 +57,8 @@ Khối trên khớp đúng các trường của `core/config.py` (kiểm bằng 
 ## Chính sách bảo mật
 | Mảng | Quy định |
 |---|---|
-| Mật khẩu | argon2id; ≥ 12 ký tự; khóa 15 phút sau 5 lần sai liên tiếp |
-| Token | Access JWT 15 phút, refresh 7 ngày xoay vòng (hash lưu DB); cookie `httpOnly; Secure; SameSite=Lax`; đổi trạng thái (POST/PUT/PATCH/DELETE) kiểm header `Origin` khớp `DOMAIN` (chống CSRF) |
+| Mật khẩu | argon2id (`argon2-cffi`, tham số mặc định RFC 9106); ≥ 12 ký tự; khóa 15 phút sau 5 lần sai liên tiếp; email không tồn tại vẫn so hash giả để thời gian phản hồi như nhau |
+| Token | Access JWT HS256 15 phút, chỉ mang `sub` (vai trò, `is_active` đọc lại từ DB mỗi request); refresh 7 ngày ngẫu nhiên 256 bit, xoay vòng, lưu SHA-256 trong `refresh_tokens`; dùng lại token đã xoay sau 10 s → thu hồi mọi phiên (DEC-062). Cookie `HttpOnly; Secure; SameSite=Lax`: `access_token` path `/api`, `refresh_token` path `/api/v1/auth`. Đổi trạng thái (POST/PUT/PATCH/DELETE `/api/`) bắt buộc header `Origin` thuộc `https://DOMAIN` hoặc `CORS_ORIGINS` (chống CSRF), thiếu → 403 |
 | Phân quyền | Kiểm ở backend cho mọi endpoint (docs/02, 07); frontend ẩn nút chỉ là UX |
 | Rate limit | Đăng nhập 10/phút/IP; API chung 300/phút/người dùng; upload 30/giờ/người dùng — bộ đếm trong bộ nhớ tiến trình API (DEC-054); khoá đăng nhập lưu ở `users` |
 | Upload | Chỉ pdf/docx/xlsx, kiểm **magic bytes** chứ không chỉ đuôi; ≤ 200 MB; lưu tên file sinh ngẫu nhiên, giữ `original_name` trong DB; PDF có mật khẩu → từ chối |
