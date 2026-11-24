@@ -53,7 +53,9 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | PUT | `/packages/{id}/assignments` | A | `{user_ids:[]}` thay toàn bộ; chỉ nhận CHUYEN_VIEN đang hoạt động (sai → 400 `user_ids`); có hiệu lực ngay; audit `ASSIGNMENTS_UPDATED` |
 | POST | `/packages/{id}/bidders` | A, C(P) | DRAFT; `{name, tax_code?, bid_price_vnd?}` (MST 10 số hoặc 10-3; trùng MST trong gói → 409; giá là số nguyên đồng, nhận int hoặc chuỗi số); audit `BIDDER_CREATED` |
 | PATCH/DELETE | `/packages/{id}/bidders/{bid}` | A, C(P) | DRAFT; audit `BIDDER_UPDATED/DELETED`; nhà thầu của gói khác → 404 `NOT_FOUND` |
-| POST | `/packages/{id}/documents` | A, C(P) | multipart `file`, `kind`, `bidder_id?`; `HSMT`/`EHSDT` khi DRAFT; `EHSDT_CLARIFICATION` (bắt buộc `bidder_id`) khi EXPERT_REVIEW (BR-19) |
+| POST | `/packages/{id}/documents` | A, C(P) | multipart `file`, `kind`, `bidder_id?`; `HSMT`/`EHSDT` khi DRAFT; `EHSDT_CLARIFICATION` (bắt buộc `bidder_id`) khi EXPERT_REVIEW (BR-19) ; kiểm magic bytes + khớp đuôi (415 `UNSUPPORTED_FILE`, gồm PDF mật khẩu), > `MAX_UPLOAD_MB` → 413, đĩa thiếu → 507, 30 lần/giờ/người dùng → 429; ngoài DRAFT → 409 `guard=PACKAGE_NOT_DRAFT`; audit `DOCUMENT_UPLOADED`. `EHSDT_CLARIFICATION` làm ở TASK-031 (hiện 400); KB đi qua `/kb/documents` (DEC-066) |
+| GET | `/packages/{id}/documents` | theo quyền gói | `{items}` (không lộ đường dẫn đĩa) |
+| DELETE | `/documents/{id}` | A, C(P) | Chỉ khi gói DRAFT; xoá cả file; audit `DOCUMENT_DELETED` |
 | GET | `/documents/{id}/pdf` | theo quyền gói / mọi vai trò cho KB | Stream PDF (hỗ trợ Range) |
 | GET | `/documents/{id}/pages/{n}` | như trên | `{text, text_source, is_scanned}` — panel OCR / tô sáng trích dẫn (DEC-052) |
 | POST | `/packages/{id}/start` | A, C(P) | DRAFT → PROCESSING (BR-01): guard `HSMT_REQUIRED`, `BIDDER_REQUIRED`, `BIDDER_WITHOUT_EHSDT` (`details.bidder_ids`), `CRITERIA_REQUIRED`; khoá bộ tiêu chí, tạo bước CONVERT cùng transaction |

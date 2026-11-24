@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import secrets
 import time
 import uuid
@@ -27,6 +28,7 @@ MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
 LOGIN_RATE_PER_MIN = 10  # theo IP
 API_RATE_PER_MIN = 300  # theo người dùng
+UPLOAD_RATE_PER_HOUR = 30  # tải tài liệu, theo người dùng
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -170,6 +172,35 @@ class OriginCheckMiddleware:
             if origin is None or origin.rstrip("/").lower() not in self.allowed:
                 code = ErrorCode.FORBIDDEN
                 body = error_body(code, "Nguồn gửi yêu cầu không hợp lệ", {"guard": "ORIGIN_MISMATCH"})
+                await JSONResponse(status_code=ERROR_SPECS[code][0], content=body)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+class UploadSizeLimitMiddleware:
+    """ASGI: từ chối sớm (413) POST tải tài liệu có `Content-Length` vượt giới hạn, trước khi đọc body.
+
+    Giới hạn chính xác theo từng file vẫn kiểm khi ghi (services/documents.py); đây chỉ chặn sớm.
+    """
+
+    OVERHEAD = 1024 * 1024  # phần multipart ngoài nội dung file
+
+    def __init__(self, app: ASGIApp, max_file_bytes: int) -> None:
+        self.app = app
+        self.limit = max_file_bytes + self.OVERHEAD
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] == "http"
+            and scope["method"] == "POST"
+            and re.fullmatch(r"/api/v1/packages/[^/]+/documents", str(scope["path"]))
+        ):
+            raw = Headers(scope=scope).get("content-length")
+            if raw is not None and raw.isdigit() and int(raw) > self.limit:
+                code = ErrorCode.FILE_TOO_LARGE
+                body = error_body(
+                    code, ERROR_SPECS[code][1], {"max_mb": (self.limit - self.OVERHEAD) // 1048576}
+                )
                 await JSONResponse(status_code=ERROR_SPECS[code][0], content=body)(scope, receive, send)
                 return
         await self.app(scope, receive, send)

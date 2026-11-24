@@ -22,19 +22,21 @@ from app.core.security import (
     ACCESS_COOKIE,
     API_RATE_PER_MIN,
     LOGIN_RATE_PER_MIN,
+    UPLOAD_RATE_PER_HOUR,
     RateLimiter,
     decode_access_token,
 )
-from app.models import Package, PackageAssignment, User
-from app.models.enums import UserRole
+from app.models import Document, Package, PackageAssignment, User
+from app.models.enums import DocumentKind, UserRole
 
 
 @dataclass
 class RateLimits:
-    """Bộ đếm trong bộ nhớ của một app (DEC-054); upload 30/giờ thêm ở TASK-008."""
+    """Bộ đếm trong bộ nhớ của một app (DEC-054); upload 30/giờ/người dùng."""
 
     login: RateLimiter = field(default_factory=lambda: RateLimiter(LOGIN_RATE_PER_MIN, 60))
     api: RateLimiter = field(default_factory=lambda: RateLimiter(API_RATE_PER_MIN, 60))
+    upload: RateLimiter = field(default_factory=lambda: RateLimiter(UPLOAD_RATE_PER_HOUR, 3600))
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -128,3 +130,22 @@ async def get_package_for_write(package: ScopedPackage, user: CurrentUser) -> Pa
 
 
 WritablePackage = Annotated[Package, Depends(get_package_for_write)]
+
+
+async def get_document_scoped(document_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> Document:
+    """Tài liệu theo phạm vi (INV-8): tài liệu KB mọi vai trò xem được; còn lại theo phạm vi gói → 404."""
+    doc = await session.get(Document, document_id)
+    if doc is None:
+        raise AppError(ErrorCode.NOT_FOUND, "Không tìm thấy tài liệu")
+    if doc.kind is DocumentKind.KB:
+        return doc
+    try:
+        await get_package_scoped(doc.package_id, user, session)  # type: ignore[arg-type]
+    except AppError as e:
+        if e.code is ErrorCode.PACKAGE_NOT_FOUND:
+            raise AppError(ErrorCode.NOT_FOUND, "Không tìm thấy tài liệu") from None
+        raise
+    return doc
+
+
+ScopedDocument = Annotated[Document, Depends(get_document_scoped)]

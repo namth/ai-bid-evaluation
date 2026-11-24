@@ -13,7 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.deps import RateLimits
 from app.core.errors import register_error_handlers
-from app.core.security import OriginCheckMiddleware, allowed_origins
+from app.core.security import OriginCheckMiddleware, UploadSizeLimitMiddleware, allowed_origins
 
 
 @asynccontextmanager
@@ -38,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Thêm sau = bọc ngoài: CORS (preflight) → kiểm Origin (CSRF) → router
     app.add_middleware(OriginCheckMiddleware, allowed=allowed_origins(settings))
+    app.add_middleware(UploadSizeLimitMiddleware, max_file_bytes=settings.max_upload_bytes)
     if settings.CORS_ORIGINS:
         app.add_middleware(
             CORSMiddleware,
