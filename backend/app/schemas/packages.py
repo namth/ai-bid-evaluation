@@ -9,7 +9,7 @@ from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_serializer, field_validator
 
-from app.models.enums import PackageStatus
+from app.models.enums import PackageStatus, StepQueue, StepStatus, StepType
 
 _TAX_CODE_RE = re.compile(r"^\d{10}(-\d{3})?$")
 
@@ -161,3 +161,25 @@ class ReturnIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(max_length=2000)
+
+
+class StepOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    step_type: StepType
+    queue: StepQueue
+    step_key: str
+    document_id: uuid.UUID | None
+    bidder_id: uuid.UUID | None
+    criterion_id: uuid.UUID | None
+    status: StepStatus
+    attempts: int
+    last_error: str | None
+    run_after: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class StepList(BaseModel):
+    items: list[StepOut]

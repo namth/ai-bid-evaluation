@@ -35,9 +35,11 @@ from app.schemas.packages import (
     PackageOut,
     PackageUpdate,
     ReturnIn,
+    StepList,
+    StepOut,
     StepProgress,
 )
-from app.services import audit
+from app.services import audit, pipeline
 from app.services.criteria import clone_template
 from app.services.state_machine import transition
 
@@ -424,3 +426,25 @@ async def return_package(
     body: ReturnIn, package: ScopedPackage, user: CurrentUser, session: SessionDep, request: Request
 ) -> PackageDetail:
     return await _move(session, package, PackageStatus.EXPERT_REVIEW, user, request, reason=body.reason)
+
+
+# ---- Bước pipeline ------------------------------------------------------------------------------
+
+
+@router.get("/{package_id}/steps", response_model=StepList)
+async def list_steps(package: ScopedPackage, session: SessionDep) -> StepList:
+    rows = await session.scalars(
+        select(PipelineStep)
+        .where(PipelineStep.package_id == package.id)
+        .order_by(PipelineStep.created_at, PipelineStep.step_key, PipelineStep.id)
+    )
+    return StepList(items=[StepOut.model_validate(r) for r in rows.all()])
+
+
+@router.post("/{package_id}/steps/{step_id}/retry", response_model=StepOut)
+async def retry_step(
+    package: WritablePackage, step_id: uuid.UUID, request: Request, user: CurrentUser, session: SessionDep
+) -> PipelineStep:
+    step = await pipeline.retry_step(session, package.id, step_id, actor=user, ip=client_ip(request))
+    await session.commit()
+    return step

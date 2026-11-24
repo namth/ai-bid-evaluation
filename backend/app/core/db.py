@@ -10,12 +10,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from typing import Literal
 
 from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 DB_PING_TIMEOUT_S = 3.0
+WORKER_FRESH_S = 60  # worker báo cáo mỗi 30 s
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,21 @@ class Database:
 
     async def dispose(self) -> None:
         await self.engine.dispose()
+
+    async def worker_status(self) -> Literal["ok", "stale", "unknown"]:
+        """Dựa vào `worker_heartbeats` (worker cập nhật mỗi 30 s). Không ném lỗi ra ngoài."""
+        try:
+            async with asyncio.timeout(DB_PING_TIMEOUT_S):
+                async with self.engine.connect() as conn:
+                    rows = await conn.execute(
+                        text("SELECT extract(epoch FROM now() - max(seen_at)) FROM worker_heartbeats")
+                    )
+                    age = rows.scalar()
+        except Exception:
+            return "unknown"
+        if age is None:
+            return "unknown"
+        return "ok" if age <= WORKER_FRESH_S else "stale"
 
     async def ping(self) -> bool:
         """`SELECT 1` có timeout; không ném lỗi ra ngoài."""

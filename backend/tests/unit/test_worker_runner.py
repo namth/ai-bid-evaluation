@@ -28,9 +28,9 @@ def test_worker_dung_sach_khi_sigterm() -> None:
         assert proc.stdout is not None
         deadline = time.monotonic() + 10
         line = ""
-        while "TASK-010" not in line and time.monotonic() < deadline:
+        while "Worker khởi động" not in line and time.monotonic() < deadline:
             line = proc.stdout.readline()
-        assert "TASK-010" in line, "worker không khởi động"
+        assert "Worker khởi động" in line, "worker không khởi động"
         proc.send_signal(signal.SIGTERM)
         assert proc.wait(timeout=5) == 0
     finally:

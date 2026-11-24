@@ -17,7 +17,7 @@ DbPinger = Callable[[], Awaitable[bool]]
 
 class HealthOut(BaseModel):
     db: Literal["ok", "error"]
-    # "unknown" cho tới khi có worker_heartbeats (TASK-010)
+    # ok = có worker báo cáo trong 60 s; stale = có bản ghi nhưng cũ; unknown = chưa có/không đọc được
     worker: Literal["ok", "stale", "unknown"]
 
 
@@ -26,8 +26,13 @@ def get_db_pinger(request: Request) -> DbPinger:
 
 
 @router.get("/health", response_model=HealthOut)
-async def health(response: Response, pinger: DbPinger = Depends(get_db_pinger)) -> HealthOut:  # noqa: B008
+async def health(
+    request: Request,
+    response: Response,
+    pinger: DbPinger = Depends(get_db_pinger),  # noqa: B008
+) -> HealthOut:
     db_ok = await pinger()
     if not db_ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return HealthOut(db="ok" if db_ok else "error", worker="unknown")
+        return HealthOut(db="error", worker="unknown")
+    return HealthOut(db="ok", worker=await get_database(request).worker_status())

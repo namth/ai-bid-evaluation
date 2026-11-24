@@ -59,8 +59,8 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET | `/documents/{id}/pdf` | theo quyền gói / mọi vai trò cho KB | Stream PDF (hỗ trợ Range) |
 | GET | `/documents/{id}/pages/{n}` | như trên | `{text, text_source, is_scanned}` — panel OCR / tô sáng trích dẫn (DEC-052) |
 | POST | `/packages/{id}/start` | A, C(P) | DRAFT → PROCESSING (BR-01): guard `HSMT_REQUIRED`, `BIDDER_REQUIRED`, `BIDDER_WITHOUT_EHSDT` (`details.bidder_ids`), `CRITERIA_REQUIRED`; khoá bộ tiêu chí, tạo bước CONVERT cùng transaction |
-| GET | `/packages/{id}/steps` | A, L, C(P) | Bước pipeline + trạng thái |
-| POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, đặt PENDING + chạy lại dây chuyền (BR-19) |
+| GET | `/packages/{id}/steps` | A, L, C(P) | `{items}`: bước pipeline (loại, luồng, `step_key`, trạng thái, `attempts`, `last_error`, thời điểm) |
+| POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, đặt PENDING + chạy lại dây chuyền (BR-19); gói phải PROCESSING/EXPERT_REVIEW (409 `PACKAGE_NOT_RETRYABLE`); bước không phải LOI → 409 `STEP_NOT_FAILED`; bước của gói khác → 404; audit `STEP_RETRIED` |
 | GET | `/packages/{id}/bidders/{bid}/evaluations` | A, L, C(P) | Theo `form`; gồm citations, tool_calls |
 | PUT | `/evaluations/{id}/expert` | C(P) | `{expert_result, expert_comment}`; chỉ EXPERT_REVIEW |
 | POST | `/packages/{id}/bidders/{bid}/reevaluate` | A, C(P) | `{criterion_ids:[]}`; chỉ EXPERT_REVIEW; đặt EVALUATE về PENDING (BR-19) |

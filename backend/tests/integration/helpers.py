@@ -96,3 +96,66 @@ async def add_bidder(client: httpx.AsyncClient, package_id: object, **overrides:
     assert r.status_code == 201, r.text
     body: dict[str, object] = r.json()
     return body
+
+
+# ---- Hàng đợi / bước pipeline (TASK-010) ---------------------------------------------------------
+
+
+async def clear_open_steps(app: FastAPI) -> None:
+    """Xoá bước PENDING/RUNNING còn sót từ test khác để worker/claim trong test không nhặt nhầm."""
+    from sqlalchemy import delete
+
+    from app.models import PipelineStep
+    from app.models.enums import StepStatus
+
+    async with app.state.db.sessionmaker() as s:
+        await s.execute(
+            delete(PipelineStep).where(PipelineStep.status.in_([StepStatus.PENDING, StepStatus.RUNNING]))
+        )
+        await s.commit()
+
+
+async def set_package_status(app: FastAPI, package_id: object, status: object) -> None:
+    from sqlalchemy import update
+
+    from app.models import Package
+
+    async with app.state.db.sessionmaker() as s:
+        await s.execute(update(Package).where(Package.id == package_id).values(status=status))
+        await s.commit()
+
+
+async def add_step(
+    app: FastAPI,
+    package_id: object,
+    step_type: object,
+    key: str | None = None,
+    *,
+    status: object = None,
+    attempts: int = 0,
+    **extra: object,
+) -> uuid.UUID:
+    from app.models import PipelineStep
+    from app.models.enums import StepStatus
+    from app.workers.queue import QUEUE_OF
+
+    async with app.state.db.sessionmaker() as s:
+        step = PipelineStep(
+            package_id=package_id,
+            step_type=step_type,
+            queue=QUEUE_OF[step_type],  # type: ignore[index]
+            step_key=key or uuid.uuid4().hex,
+            status=status or StepStatus.PENDING,
+            attempts=attempts,
+            **extra,
+        )
+        s.add(step)
+        await s.commit()
+        return step.id
+
+
+async def get_step(app: FastAPI, step_id: uuid.UUID) -> object:
+    from app.models import PipelineStep
+
+    async with app.state.db.sessionmaker() as s:
+        return await s.get(PipelineStep, step_id)
