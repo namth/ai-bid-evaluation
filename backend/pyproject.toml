@@ -1,4 +1,5 @@
 [project]
+license = "AGPL-3.0-or-later"
 name = "dauthau-backend"
 version = "0.1.0"
 description = "Hệ thống đánh giá E-HSDT nội bộ bằng AI — backend"
