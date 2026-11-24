@@ -149,3 +149,20 @@ def test_ma_loi_khop_docs07() -> None:
     assert set(table) == {c.value for c in ErrorCode}
     for code, http in table.items():
         assert ERROR_SPECS[ErrorCode(code)][0] == http, code
+
+
+async def test_db_handler_dt001_thanh_409_con_loi_db_khac_500() -> None:
+    from sqlalchemy.exc import DBAPIError
+
+    from app.core.errors import _db_handler
+
+    class _Orig(Exception):
+        def __init__(self, sqlstate: str) -> None:
+            self.sqlstate = sqlstate
+
+    completed = DBAPIError("UPDATE", None, _Orig("DT001"))
+    r = await _db_handler(None, completed)  # type: ignore[arg-type]
+    assert r.status_code == 409
+    assert b"PACKAGE_COMPLETED" in r.body and b"INVALID_STATE" in r.body
+    other = DBAPIError("UPDATE", None, _Orig("23505"))
+    assert (await _db_handler(None, other)).status_code == 500  # type: ignore[arg-type]

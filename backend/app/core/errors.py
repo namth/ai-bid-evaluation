@@ -15,6 +15,7 @@ from typing import Any, cast
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
@@ -183,10 +184,27 @@ async def _unhandled_handler(_: Request, exc: Exception) -> JSONResponse:
     return _json_error(ERROR_SPECS[code][0], code, ERROR_SPECS[code][1])
 
 
+# SQLSTATE riêng của trigger DB (DEC-061)
+_SQLSTATE_PACKAGE_COMPLETED = "DT001"
+
+
+async def _db_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Trigger khoá gói COMPLETED (DT001) → 409 INVALID_STATE; lỗi DB khác → 500 chung."""
+    orig = getattr(exc, "orig", None)
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(getattr(orig, "__cause__", None), "sqlstate", None)
+    if sqlstate == _SQLSTATE_PACKAGE_COMPLETED:
+        code = ErrorCode.INVALID_STATE
+        return _json_error(
+            ERROR_SPECS[code][0], code, "Gói thầu đã hoàn tất, không thể sửa", {"guard": "PACKAGE_COMPLETED"}
+        )
+    return await _unhandled_handler(request, exc)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
     app.add_exception_handler(StarletteHTTPException, _http_handler)
+    app.add_exception_handler(DBAPIError, _db_handler)
     app.add_exception_handler(Exception, _unhandled_handler)
 
 

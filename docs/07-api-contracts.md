@@ -28,6 +28,8 @@ Tiền tố `/api/v1` (DEC-034). JSON UTF-8. Xác thực bằng cookie `access_t
 | 503 | `SERVICE_UNAVAILABLE` | DB không kết nối được (vd `/health`) |
 | 507 | `DISK_FULL` | Đĩa còn < `DISK_MIN_FREE_GB` |
 
+LANH_DAO gọi endpoint ghi → 403; CHUYEN_VIEN ngoài phân công luôn nhận 404 `PACKAGE_NOT_FOUND` trước mọi kiểm quyền khác. Gói COMPLETED bị trigger DB từ chối (SQLSTATE `DT001`) → 409 `INVALID_STATE` `details.guard="PACKAGE_COMPLETED"`.
+
 Guard chuyển trạng thái không đạt (vd thiếu E-HSMT, BR-01) → `409 INVALID_STATE` với `details.guard` (vd `"HSMT_REQUIRED"`, `"BIDDER_WITHOUT_EHSDT"`).
 
 POST/PUT/PATCH/DELETE thiếu `Origin` hoặc `Origin` ngoài danh sách cho phép → `403 FORBIDDEN` với `details.guard="ORIGIN_MISMATCH"` (docs/10). `429 RATE_LIMITED` luôn có `details.retry_after_s`.
@@ -44,17 +46,17 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET/POST | `/users` | A | GET `{items:[{id,email,full_name,role,is_active,locked_until,created_at}]}`; POST `{email,full_name,role,password}` → 201, audit `USER_CREATED`; trùng email → `409 DUPLICATE` |
 | PATCH | `/users/{id}` | A | `{full_name?, role?, is_active?, password?}`; đổi vai trò/khóa/đặt lại mật khẩu thu hồi refresh của người đó; `is_active=true` xoá khoá đăng nhập; Admin tự khóa/tự hạ quyền → `409 INVALID_STATE` `details.guard="SELF_LOCKOUT"`; audit `USER_UPDATED` |
 | GET | `/audit-logs` | A | Lọc `actor_id, entity, from, to`, phân trang |
-| GET | `/packages` | A, L, C(P) | Lọc `status, q, page` |
-| POST | `/packages` | A, C | Tạo + nhân bản bộ tiêu chí mẫu `template_set_id` |
-| GET | `/packages/{id}` | A, L, C(P) | Chi tiết + nhà thầu + tóm tắt tiến độ |
-| PATCH | `/packages/{id}` | A, C(P) | Chỉ khi DRAFT |
-| PUT | `/packages/{id}/assignments` | A | `{user_ids:[]}` |
-| POST | `/packages/{id}/bidders` | A, C(P) | DRAFT |
-| PATCH/DELETE | `/packages/{id}/bidders/{bid}` | A, C(P) | DRAFT |
+| GET | `/packages` | A, L, C(P) | Lọc `status, q` (tìm mã/tên, không phân biệt hoa thường), `page` ≥ 1 (20 dòng/trang) → `{items:[{…gói, bidder_count}], total, page, page_size}` |
+| POST | `/packages` | A, C | `{code, name, closing_date?, template_set_id?}` → 201 chi tiết gói; CV tự được phân công; `template_set_id` sai/không phải bộ mẫu → 400; trùng `code` → 409 `DUPLICATE`; audit `PACKAGE_CREATED` |
+| GET | `/packages/{id}` | A, L, C(P) | Chi tiết + `bidders[]` + `assigned_user_ids` + `progress {total,pending,running,done,loi}`; `bid_price_vnd` là chuỗi |
+| PATCH | `/packages/{id}` | A, C(P) | `{code?, name?, closing_date?}` chỉ khi DRAFT (khác → 409 `INVALID_STATE` `details.guard="NOT_DRAFT"`); audit `PACKAGE_UPDATED` |
+| PUT | `/packages/{id}/assignments` | A | `{user_ids:[]}` thay toàn bộ; chỉ nhận CHUYEN_VIEN đang hoạt động (sai → 400 `user_ids`); có hiệu lực ngay; audit `ASSIGNMENTS_UPDATED` |
+| POST | `/packages/{id}/bidders` | A, C(P) | DRAFT; `{name, tax_code?, bid_price_vnd?}` (MST 10 số hoặc 10-3; trùng MST trong gói → 409; giá là số nguyên đồng, nhận int hoặc chuỗi số); audit `BIDDER_CREATED` |
+| PATCH/DELETE | `/packages/{id}/bidders/{bid}` | A, C(P) | DRAFT; audit `BIDDER_UPDATED/DELETED`; nhà thầu của gói khác → 404 `NOT_FOUND` |
 | POST | `/packages/{id}/documents` | A, C(P) | multipart `file`, `kind`, `bidder_id?`; `HSMT`/`EHSDT` khi DRAFT; `EHSDT_CLARIFICATION` (bắt buộc `bidder_id`) khi EXPERT_REVIEW (BR-19) |
 | GET | `/documents/{id}/pdf` | theo quyền gói / mọi vai trò cho KB | Stream PDF (hỗ trợ Range) |
 | GET | `/documents/{id}/pages/{n}` | như trên | `{text, text_source, is_scanned}` — panel OCR / tô sáng trích dẫn (DEC-052) |
-| POST | `/packages/{id}/start` | A, C(P) | DRAFT → PROCESSING, enqueue |
+| POST | `/packages/{id}/start` | A, C(P) | DRAFT → PROCESSING (BR-01): guard `HSMT_REQUIRED`, `BIDDER_REQUIRED`, `BIDDER_WITHOUT_EHSDT` (`details.bidder_ids`), `CRITERIA_REQUIRED`; khoá bộ tiêu chí, tạo bước CONVERT cùng transaction |
 | GET | `/packages/{id}/steps` | A, L, C(P) | Bước pipeline + trạng thái |
 | POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, đặt PENDING + chạy lại dây chuyền (BR-19) |
 | GET | `/packages/{id}/bidders/{bid}/evaluations` | A, L, C(P) | Theo `form`; gồm citations, tool_calls |

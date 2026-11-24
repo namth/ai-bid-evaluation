@@ -1,16 +1,18 @@
 """Dependency dùng chung: settings, session, người dùng hiện tại, RBAC (docs/09).
 
-`get_package_scoped` (phạm vi gói, BR-18) thêm ở TASK-005.
+`get_package_scoped` (phạm vi gói, BR-18): CHUYEN_VIEN ngoài phân công → 404 như gói không tồn tại.
 """
 
 from __future__ import annotations
 
 import ipaddress
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, Request
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -23,7 +25,7 @@ from app.core.security import (
     RateLimiter,
     decode_access_token,
 )
-from app.models import User
+from app.models import Package, PackageAssignment, User
 from app.models.enums import UserRole
 
 
@@ -97,3 +99,32 @@ def require_role(*roles: UserRole) -> Callable[[User], Awaitable[User]]:
 
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
+
+
+async def get_package_scoped(package_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> Package:
+    """Nạp gói theo phạm vi dữ liệu (BR-18, INV-8): ngoài phạm vi → 404 `PACKAGE_NOT_FOUND`."""
+    package = await session.get(Package, package_id)
+    if package is None:
+        raise AppError(ErrorCode.PACKAGE_NOT_FOUND)
+    if user.role is UserRole.CHUYEN_VIEN:
+        assigned = await session.scalar(
+            select(PackageAssignment.user_id).where(
+                PackageAssignment.package_id == package_id, PackageAssignment.user_id == user.id
+            )
+        )
+        if assigned is None:
+            raise AppError(ErrorCode.PACKAGE_NOT_FOUND)
+    return package
+
+
+ScopedPackage = Annotated[Package, Depends(get_package_scoped)]
+
+
+async def get_package_for_write(package: ScopedPackage, user: CurrentUser) -> Package:
+    """Như `get_package_scoped` nhưng LANH_DAO (chỉ xem) → 403; CV ngoài phạm vi vẫn 404 trước."""
+    if user.role is UserRole.LANH_DAO:
+        raise AppError(ErrorCode.FORBIDDEN)
+    return package
+
+
+WritablePackage = Annotated[Package, Depends(get_package_for_write)]
