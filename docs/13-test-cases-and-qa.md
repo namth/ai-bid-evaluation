@@ -57,6 +57,8 @@ Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.tes
 | TC-47 | DEC-059 `llm_usage` | U | Mỗi lời gọi chat/vision/embedding qua fake ghi 1 dòng đúng model/token; không cột nào chứa nội dung prompt |
 | TC-48 | BR-01/BR-22 tham chiếu | I | Bắt đầu xử lý khi chưa có HSMT → 409 `INVALID_STATE` (`details.guard=HSMT_REQUIRED`); giá trích từ Đơn dự thầu ≠ `bid_price_vnd` nhập tay → `INPUT_MISMATCH` |
 | TC-49 | DEC-056 truy xuất | I | Truy xuất chunk hồ sơ thầu trả đủ `RETRIEVAL_TOP_K` khi bảng có chunk của nhiều gói; `EXPLAIN` không dùng index HNSW cho `scope=PACKAGE` |
+| TC-50 | DEC-063 giá trị rỗng | U | Field `required` do LLM trả `""`/`null`/thiếu → `MISSING_DATA` → **Cần làm rõ**, không bao giờ Không đạt; trường văn bản tự do dài luôn kèm cờ cần người xem |
+| TC-51 | DEC-063 số có khoảng trắng nghìn | U | `find_numbers("1 234 567 đồng")` chứa 1234567 (không chỉ 1, 234, 567); SĐT `0912 345 678` không bị gộp thành số |
 | TC-35 | Độ chính xác model | M | `make eval` trên bộ hồ sơ mẫu gán nhãn: KQ AI khớp nhãn ≥ 85% tiêu chí Mẫu 01, ≥ 75% Mẫu 02/02B; 100% citation `quote_verified` của KQ DAT/KHONG_DAT |
 
 ## Tiêu chuẩn bàn giao QA

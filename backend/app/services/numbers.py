@@ -193,6 +193,10 @@ _COMPOUND_RE = re.compile(
 )
 
 
+# "1 234 567" (nhóm nghìn ngăn bằng khoảng trắng, hay gặp ở bảng/OCR): thêm làm ứng viên, giữ các số rời
+_SPACED_RE = re.compile(r"(?<![\w.,])[1-9]\d{0,2}(?: \d{3})+(?:,\d+)?(?![\d.,]*\d)")
+
+
 def find_numbers(text: str) -> list[Decimal]:
     """Mọi số parse được (BR-10) trong `text`, theo thứ tự xuất hiện; số mơ hồ bị bỏ qua.
 
@@ -206,6 +210,13 @@ def find_numbers(text: str) -> list[Decimal]:
         except NumberUnparseable:
             continue
     for m in _NUMBER_TOKEN_RE.finditer(s):
+        try:
+            value = parse_vn_number(m[0])
+        except NumberUnparseable:
+            continue
+        if value not in values:
+            values.append(value)
+    for m in _SPACED_RE.finditer(s):
         try:
             value = parse_vn_number(m[0])
         except NumberUnparseable:

@@ -7,7 +7,7 @@ Lệnh xác minh chạy từ gốc repo; `T=docker compose -f deploy/docker-comp
 ## M0 — Nền móng
 | ID | Việc | Phụ thuộc | DoD | Lệnh xác minh tự động |
 |---|---|---|---|---|
-| TASK-000 | **Spike AI** (DEC-060): script `backend/eval/spike/` trên 1–2 bộ hồ sơ thật — OCR trang scan, tỷ lệ `quote_verified`, độ chính xác Mẫu 01, tool calling của 2–3 model ứng viên; xác minh nhà cung cấp embedding `bge-m3` 1024 chiều và tham số ZDR của OpenRouter | — | Báo cáo `docs/qa/reports/SPIKE-*.md`; DEC mới chốt `LLM_MODEL`, `VISION_MODEL`, `EMBEDDING_BASE_URL` | Thủ công (cần `.env` thật và hồ sơ mẫu — người dùng chạy) |
+| TASK-000 | **Spike AI** (DEC-060): script `backend/eval/spike/` trên 1–2 bộ hồ sơ thật — OCR trang scan, tỷ lệ `quote_verified`, độ chính xác Mẫu 01, tool calling của 2–3 model ứng viên (gồm DeepSeek V4-Pro qua OpenRouter ZDR — DEC-063); so sánh với LangExtract (gọi LLM trực tiếp, chỉ trên dữ liệu ẩn danh/ZDR) và Docling (đo RAM đỉnh trên PDF 300–500 trang, giới hạn worker 1,5 GB); xác minh nhà cung cấp embedding `bge-m3` 1024 chiều và tham số ZDR của OpenRouter | — | Báo cáo `docs/qa/reports/SPIKE-*.md`; DEC mới chốt `LLM_MODEL`, `VISION_MODEL`, `EMBEDDING_BASE_URL` | Thủ công (cần `.env` thật và hồ sơ mẫu — người dùng chạy) |
 | TASK-001 | Khung backend: `uv`, FastAPI app, `core/config.py` (đọc toàn bộ biến docs/10), `core/errors.py` (định dạng lỗi docs/07), `GET /api/v1/health`, ruff/mypy, `Makefile` (lint, test, e2e, eval), `.pre-commit-config.yaml` (gitleaks + chặn file dữ liệu, DEC-047) | — | Health trả `{db, worker}` (`worker="unknown"` cho tới TASK-010); lỗi chuẩn hóa | `make lint && cd backend && uv run pytest tests/unit/test_errors.py tests/unit/test_config.py -q` |
 | TASK-002 | `deploy/docker-compose.yml` (4 service: caddy, api, worker, postgres; `mem_limit` docs/05) + `docker-compose.dev.yml` + `docker-compose.test.yml` + `.env.example` + `backend/Dockerfile` (target api/worker) + `Dockerfile.caddy` (multi-stage build SPA, build được từ TASK-006) | 001 | Stack dev lên được; Postgres có `vector` | `uv run --project backend pytest backend/tests/unit/test_compose_limits.py -q` (TC-31) && `$T up -d --wait && curl -fsS localhost:8000/api/v1/health` |
 | TASK-003 | Alembic: toàn bộ bảng docs/06 (gồm `pii_tokens`, `llm_usage`, cột hàng đợi của `pipeline_steps`, trigger `pg_notify`), enum, index HNSW một phần cho KB, trigger audit chỉ INSERT, trigger khóa gói COMPLETED, role DB app | 002 | `alembic upgrade head` sạch; downgrade được | `$T up -d --wait postgres && cd backend && DAUTHAU_REQUIRE_DB=1 uv run pytest tests/integration/test_schema.py -q` (TC-04, TC-05, TC-06 phần trigger) |
@@ -53,12 +53,15 @@ Lệnh xác minh chạy từ gốc repo; `T=docker compose -f deploy/docker-comp
 | ID | Việc | Phụ thuộc | DoD | Lệnh xác minh tự động |
 |---|---|---|---|---|
 | TASK-028 | Caddyfile (TLS, header bảo mật, `/api` → api, SPA fallback), compose production, script sao lưu `pg_dump` + `data/` có xoay vòng | 002 | docs/15 đủ quy trình | `docker compose -f deploy/docker-compose.yml config -q && caddy validate --config deploy/Caddyfile` |
-| TASK-029 | `backend/eval/` (kế thừa spike TASK-000): bộ hồ sơ gán nhãn (ẩn danh), `make eval` sinh báo cáo `docs/qa/reports/` | 024 | Đo TC-35 | `make eval EVAL_DRY_RUN=1` |
+| TASK-029 | `backend/eval/` (kế thừa spike TASK-000): bộ hồ sơ gán nhãn (ẩn danh, có hồ sơ giả kèm đáp án), `make eval` sinh báo cáo `docs/qa/reports/` kèm chỉ số "giá trị bịa ra" và "được chấp nhận / bị đánh dấu / sai" (DEC-063) | 024 | Đo TC-35 | `make eval EVAL_DRY_RUN=1` |
 | TASK-030 | `backend/tests/test_docs_sync.py`: đỏ khi route/bảng/biến env/DEC/TASK có trong code mà docs chưa có | 026 | Chuẩn docs tự giữ | `cd backend && uv run pytest tests/test_docs_sync.py -q` |
 
 Thứ tự đề xuất: TASK-000 và TASK-007 (song song, cần người dùng) → M0 → M1 theo thứ tự bảng (TASK-019 trước TASK-013).
 
 ## Tồn đọng (lỗi / lệch code–docs)
+- **PyMuPDF là AGPL-3.0** (DEC-063): repo public chưa khai giấy phép. Phải chốt trước TASK-008 — (a) đặt AGPL cho repo, hoặc (b) thay bằng pypdfium2 + pdfplumber (hoặc Docling nếu spike đạt) — cùng lượt với xác nhận pháp chế DEC-057.
+- Checkpoint EVALUATE: kết quả trung gian của từng tiêu chí phải lưu để tiến trình bị kill chạy lại không gọi LLM lặp (TASK-024); cân nhắc nhịp gọi chung theo nhà cung cấp khi gặp 429 (TASK-009).
+- Ý tưởng sau GĐ1 (từ dự án tham khảo): kiểm độ phủ nghĩa vụ HSMT chưa có tiêu chí (DEC-031); phân loại dữ liệu theo mức nhạy cảm để dữ liệu mật chỉ tới model cục bộ (GĐ2 Ollama).
 - Pháp chế xác nhận việc gửi dữ liệu E-HSDT ra nhà cung cấp LLM nước ngoài (DEC-057).
 - Chốt model + nhà cung cấp embedding sau TASK-000 (DEC-060).
 - Đặt lại mật khẩu thu hồi refresh nhưng access JWT đã cấp còn dùng được tới 15 phút (khoá và đổi vai trò có hiệu lực ngay vì đọc từ DB) — chấp nhận ở GĐ1.

@@ -134,3 +134,12 @@ def test_find_numbers_bo_qua_so_mo_ho() -> None:
 def test_find_dates_trong_quote() -> None:
     quote = "Hiệu lực từ ngày 12/03/2025 đến ngày 10 tháng 7 năm 2025 (khoảng 03/12)."
     assert find_dates(quote) == [date(2025, 3, 12), date(2025, 7, 10)]
+
+
+def test_find_numbers_nhom_nghin_ngan_bang_khoang_trang() -> None:
+    # Bài học từ dự án tham khảo: "1 234 567" từng bị đọc thành 1
+    assert Decimal(1234567) in find_numbers("Giá dự thầu: 1 234 567 đồng")
+    assert Decimal(1234567) in find_numbers("Giá 1 234 567 VND")
+    assert Decimal("1234567.5") in find_numbers("1 234 567,5")
+    # Số điện thoại bắt đầu bằng 0 không bị gộp thành một số lớn
+    assert Decimal(912345678) not in find_numbers("SĐT 0912 345 678")
