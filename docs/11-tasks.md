@@ -59,7 +59,7 @@ Lệnh xác minh chạy từ gốc repo; `T=docker compose -f deploy/docker-comp
 Thứ tự đề xuất: TASK-000 và TASK-007 (song song, cần người dùng) → M0 → M1 theo thứ tự bảng (TASK-019 trước TASK-013).
 
 ## Tồn đọng (lỗi / lệch code–docs)
-- **PyMuPDF là AGPL-3.0** (DEC-063): repo public chưa khai giấy phép. Phải chốt trước TASK-008 — (a) đặt AGPL cho repo, hoặc (b) thay bằng pypdfium2 + pdfplumber (hoặc Docling nếu spike đạt) — cùng lượt với xác nhận pháp chế DEC-057.
+- **PyMuPDF là AGPL-3.0** (DEC-063): repo public chưa khai giấy phép. Phải chốt trước TASK-011 (ingest dùng PyMuPDF) — (a) đặt AGPL cho repo, hoặc (b) thay bằng pypdfium2 + pdfplumber (hoặc Docling nếu spike đạt) — cùng lượt với xác nhận pháp chế DEC-057.
 - Checkpoint EVALUATE: kết quả trung gian của từng tiêu chí phải lưu để tiến trình bị kill chạy lại không gọi LLM lặp (TASK-024); cân nhắc nhịp gọi chung theo nhà cung cấp khi gặp 429 (TASK-009).
 - Ý tưởng sau GĐ1 (từ dự án tham khảo): kiểm độ phủ nghĩa vụ HSMT chưa có tiêu chí (DEC-031); phân loại dữ liệu theo mức nhạy cảm để dữ liệu mật chỉ tới model cục bộ (GĐ2 Ollama).
 - Pháp chế xác nhận việc gửi dữ liệu E-HSDT ra nhà cung cấp LLM nước ngoài (DEC-057).

@@ -9,11 +9,11 @@
 | Let's Encrypt (qua Caddy) | TLS | `DOMAIN`, `ACME_EMAIL` | — |
 
 ## Hợp đồng gọi LLM
-- Chỉ qua `app/core/llm_client.py` (DEC-002); `instructor` ép output vào model Pydantic; output sai schema → instructor tự hỏi lại tối đa 2 lần, vẫn sai → `CAN_LAM_RO` với lý do `SCHEMA_INVALID`.
+- Chỉ qua `app/core/llm_client.py` (DEC-002); `chat_structured` ép output vào model Pydantic (`response_format=json_schema` + schema trong prompt, **không dùng thư viện `instructor`** — DEC-065); sai schema → hỏi lại tối đa 2 lần (kèm lý do lỗi, không lặp giá trị), vẫn sai → `LlmSchemaError`, Agent đặt `CAN_LAM_RO` với lý do `SCHEMA_INVALID`.
 - Prompt có `prompt_version` lưu vào `evaluations` để truy vết.
 - Không log nội dung prompt/response ra stdout; chỉ log model, số token, thời gian. Mỗi lời gọi ghi `llm_usage` (DEC-059); chi phí lấy từ trường `usage` của OpenRouter nếu có, không có thì để null.
 - Text gửi chat/embedding đã ẩn danh PII theo BR-20 (DEC-057); output được hoàn nguyên trước khi lưu.
-- Ghi chú hiệu năng: OpenRouter phải chọn nhà cung cấp hỗ trợ tool calling cho `LLM_MODEL`; nếu model không hỗ trợ tool, instructor chạy mode JSON và Agent mô phỏng tool call bằng trường `tool_requests` (cùng kiểm tra phát lại).
+- Ghi chú hiệu năng: OpenRouter phải chọn nhà cung cấp hỗ trợ tool calling cho `LLM_MODEL`; nếu model không hỗ trợ tool, `chat_structured` chạy mode JSON và Agent mô phỏng tool call bằng trường `tool_requests` (cùng kiểm tra phát lại).
 
 ## Chuyển GĐ2 (Ollama)
 Chỉ đổi `.env`:
