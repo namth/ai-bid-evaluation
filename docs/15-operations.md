@@ -15,6 +15,7 @@
 4. `docker compose -f deploy/docker-compose.yml up -d --build` (image caddy tự build SPA).
 5. `docker compose exec api alembic upgrade head` (dùng `MIGRATION_DATABASE_URL` — role chủ sở hữu; role `dauthau_app` đã được `deploy/initdb/` tạo khi khởi tạo volume, DEC-061).
 6. `docker compose exec api python -m app.scripts.bootstrap_admin` (đọc `BOOTSTRAP_ADMIN_*`, chạy một lần, sau đó xóa biến khỏi `.env`).
+   Tuỳ chọn: `docker compose exec api python -m app.scripts.seed_criteria` tạo bộ mẫu "Hàng hóa CNTT — Mẫu 01" (chạy lại an toàn; Admin rà nội dung trước khi dùng thật).
 7. Kiểm tra `https://<DOMAIN>/api/v1/health`.
 
 ## Cập nhật phiên bản

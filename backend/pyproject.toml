@@ -52,6 +52,7 @@ known-third-party = ["alembic"]
 "tests/**" = ["S101", "S105", "S106"]  # mật khẩu/khoá giả trong test (gitleaks vẫn quét)
 "tests/integration/**" = ["S101", "S105", "S106", "E501"]  # câu SQL test để nguyên một dòng cho dễ đọc
 "alembic/versions/**" = ["E501"]  # file sinh tự động
+"app/scripts/seed_criteria.py" = ["E501"]  # văn bản yêu cầu tiêu chí để nguyên một dòng
 
 [tool.mypy]
 python_version = "3.11"

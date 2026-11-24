@@ -65,5 +65,6 @@ Thứ tự đề xuất: TASK-000 và TASK-007 (song song, cần người dùng)
 - Pháp chế xác nhận việc gửi dữ liệu E-HSDT ra nhà cung cấp LLM nước ngoài (DEC-057).
 - Chốt model + nhà cung cấp embedding sau TASK-000 (DEC-060).
 - Đặt lại mật khẩu thu hồi refresh nhưng access JWT đã cấp còn dùng được tới 15 phút (khoá và đổi vai trò có hiệu lực ngay vì đọc từ DB) — chấp nhận ở GĐ1.
+- Seed bộ mẫu "Hàng hóa CNTT — Mẫu 01" là **khung chung** do Claude soạn (không đọc `File danh gia mau.xlsx`): Admin cần rà và chỉnh theo mẫu thật của đơn vị; chạy `python -m app.scripts.seed_criteria` ở bước triển khai (docs/15). Mẫu 02, 02B chưa có bộ mẫu.
 - TASK-005 đã dựng cả `POST start/submit/approve/return` (qua `state_machine`) và bước CONVERT khi start; TASK-010 chỉ còn worker, `GET steps`, `retry`, và tự chuyển EXPERT_REVIEW (gọi `transition(..., actor=None)`); TASK-014 chỉ còn KQ chuyên gia/evaluations. `services/criteria.clone_template` là bản nhân bản tối thiểu, TASK-012 mở rộng.
 - Bộ phối hợp cũ (`handoff/`, `scripts/`, `.agents/`, `AGENTS.md`) còn ở checkout chính, không dùng nữa (DEC-047) — người dùng tự quyết định xoá.
