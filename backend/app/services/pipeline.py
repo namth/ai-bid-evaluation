@@ -8,6 +8,7 @@ luôn có đúng một bên chuyển gói sang EXPERT_REVIEW (không bỏ sót, 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
 from app.models import Document, Package, PipelineStep, User
-from app.models.enums import PackageStatus, StepStatus, StepType
+from app.models.enums import DocumentStatus, PackageStatus, StepStatus, StepType
 from app.services import audit
 from app.services.state_machine import transition
 from app.workers.queue import BACKOFF_S, QUEUE_OF, clip_error
@@ -34,6 +35,11 @@ class NewStep:
     document_id: uuid.UUID | None = None
     bidder_id: uuid.UUID | None = None
     criterion_id: uuid.UUID | None = None
+
+
+# Bước con tính **sau khi đã khoá gói và đánh dấu bước cha DONE** (trong cùng transaction) — dùng khi
+# bước con chỉ được tạo lúc anh em của nó đã xong (vd EMBED_BATCH sau OCR_PAGE cuối của cụm).
+ChildResolver = Callable[[AsyncSession], Awaitable[list[NewStep]]]
 
 
 class StepError(Exception):
@@ -128,7 +134,32 @@ async def _add_children(session: AsyncSession, package_id: uuid.UUID, children: 
             )
 
 
-async def complete_step(session: AsyncSession, step_id: uuid.UUID, children: list[NewStep]) -> bool:
+async def settle_document(session: AsyncSession, document_id: uuid.UUID | None) -> None:
+    """Hết bước mở của tài liệu → READY (mọi bước DONE) hoặc FAILED (có bước LOI)."""
+    if document_id is None:
+        return
+    doc = await session.get(Document, document_id)
+    if doc is None or doc.status is not DocumentStatus.PROCESSING:
+        return
+    counts = dict(
+        (
+            await session.execute(
+                select(PipelineStep.status, func.count(PipelineStep.id))
+                .where(PipelineStep.document_id == document_id)
+                .group_by(PipelineStep.status)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    if counts.get(StepStatus.PENDING) or counts.get(StepStatus.RUNNING):
+        return
+    doc.status = DocumentStatus.FAILED if counts.get(StepStatus.LOI) else DocumentStatus.READY
+
+
+async def complete_step(
+    session: AsyncSession, step_id: uuid.UUID, children: list[NewStep] | ChildResolver
+) -> bool:
     """Đánh dấu DONE + tạo bước con + kiểm chuyển gói, **trong một transaction** (BR-08). Không commit."""
     step = await _lock_running_step(session, step_id)
     if step is None:
@@ -138,7 +169,9 @@ async def complete_step(session: AsyncSession, step_id: uuid.UUID, children: lis
     step.locked_by = None
     step.last_error = None
     await session.flush()
-    await _add_children(session, step.package_id, children)
+    resolved = await children(session) if callable(children) else children
+    await _add_children(session, step.package_id, resolved)
+    await settle_document(session, step.document_id)
     await finish_package_if_done(session, step.package_id)
     return True
 
@@ -160,12 +193,15 @@ async def fail_step(
         step.finished_at = func.now()
     await session.flush()
     if step.status is StepStatus.LOI:
+        await settle_document(session, step.document_id)
         await finish_package_if_done(session, step.package_id)
     return step.status
 
 
 async def settle_reaped(session: AsyncSession, steps: list[PipelineStep]) -> None:
     """Sau `queue.reap_stale`: mỗi gói có bước vừa thành LOI có thể đã hết bước mở."""
+    for document_id in sorted({s.document_id for s in steps if s.document_id}, key=str):
+        await settle_document(session, document_id)
     for package_id in sorted({s.package_id for s in steps}, key=str):
         await finish_package_if_done(session, package_id)
 

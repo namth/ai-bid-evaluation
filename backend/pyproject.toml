@@ -17,6 +17,8 @@ dependencies = [
     "pyjwt>=2.9",
     "openai>=1.50,<3",
     "python-multipart>=0.0.9",
+    "pymupdf>=1.24,<2",
+    "pdfplumber>=0.11",
 ]
 
 [dependency-groups]
@@ -64,5 +66,9 @@ files = ["app"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*"]
+module = ["asyncpg", "asyncpg.*", "pymupdf", "pymupdf.*", "pdfplumber", "pdfplumber.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.services.ingest"]
+disallow_untyped_calls = false  # PyMuPDF không có type stubs

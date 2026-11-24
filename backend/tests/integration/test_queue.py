@@ -45,7 +45,9 @@ async def test_skip_locked_hai_worker_khong_lay_trung(api_app: FastAPI, pkg: uui
     sm = api_app.state.db.sessionmaker
     async with sm() as a, sm() as b:
         first = await q.claim(a, StepQueue.LLM, "w1", [EVAL])
-        second = await asyncio.wait_for(q.claim(b, StepQueue.LLM, "w2", [EVAL]), 5)  # a chưa commit → dòng đang khoá
+        second = await asyncio.wait_for(
+            q.claim(b, StepQueue.LLM, "w2", [EVAL]), 5
+        )  # a chưa commit → dòng đang khoá
         assert first is not None and first.id == step_id
         assert second is None
         assert (first.status, first.attempts, first.locked_by) == (StepStatus.RUNNING, 1, "w1")

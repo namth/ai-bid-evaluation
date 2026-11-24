@@ -17,6 +17,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 import asyncpg
+import httpx
 
 from app.core.config import Settings, get_settings
 from app.core.db import Database
@@ -24,7 +25,7 @@ from app.core.llm_client import LlmError
 from app.models import PipelineStep
 from app.models.enums import StepQueue, StepType
 from app.services import pipeline
-from app.services.pipeline import NewStep, StepError
+from app.services.pipeline import ChildResolver, NewStep, StepError
 from app.workers import queue as q
 
 logger = logging.getLogger("dauthau.worker")
@@ -50,7 +51,7 @@ class StepContext:
     attempt: int
 
 
-Handler = Callable[[StepContext], Awaitable[list[NewStep]]]
+Handler = Callable[[StepContext], Awaitable[list[NewStep] | ChildResolver]]
 
 # Đăng ký bởi các module bước (TASK-011: CONVERT/READ_BATCH/OCR_PAGE/EMBED_BATCH, TASK-013: EVALUATE…)
 HANDLERS: dict[StepType, Handler] = {}
@@ -263,17 +264,47 @@ class Worker:
                         await conn.close(timeout=2)
 
 
+async def startup_check(settings: Settings, http_client: httpx.AsyncClient | None = None) -> None:
+    """TC-25: embedding trả sai chiều → dừng khởi động với lỗi rõ. Lỗi mạng chỉ cảnh báo (bước sẽ retry)."""
+    from app.core.llm_client import EmbeddingDimMismatch, LlmClient
+
+    llm = LlmClient(settings, http_client=http_client)
+    try:
+        await llm.verify_embedding_dim()
+    except EmbeddingDimMismatch:
+        raise
+    except Exception as exc:
+        logger.warning("Chưa kiểm được chiều embedding (%s) — sẽ thử lại khi chạy bước", type(exc).__name__)
+    finally:
+        await llm.aclose()
+
+
 async def run(stop: asyncio.Event | None = None) -> None:
     settings = get_settings()  # cấu hình sai → dừng ngay, không chạy nửa vời
     stop = stop or asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
+    from app.workers import handlers
+
+    handlers.register(HANDLERS)
     db = Database.from_url(settings.DATABASE_URL)
+    check = asyncio.create_task(startup_check(settings))  # chạy nền: LLM chậm không chặn hàng đợi
+
+    def _on_check_done(t: asyncio.Task[None]) -> None:
+        if not t.cancelled() and (exc := t.exception()) is not None:
+            logger.error("Dừng worker: %s", exc)
+            stop.set()
+
+    check.add_done_callback(_on_check_done)
     try:
         await Worker(db, settings).run(stop)
     finally:
+        check.cancel()
+        await asyncio.gather(check, return_exceptions=True)
         await db.dispose()
+    if check.done() and not check.cancelled() and check.exception() is not None:
+        raise SystemExit(1)
 
 
 def main() -> None:

@@ -23,7 +23,8 @@ def _spawn(env: dict[str, str]) -> subprocess.Popen[str]:
 
 
 def test_worker_dung_sach_khi_sigterm() -> None:
-    proc = _spawn(BASE_ENV)
+    # LLM không nghe: tránh chờ DNS `.local` làm chậm dừng tiến trình
+    proc = _spawn({**BASE_ENV, "LLM_BASE_URL": "http://127.0.0.1:9/v1"})
     try:
         assert proc.stdout is not None
         deadline = time.monotonic() + 10
@@ -44,3 +45,19 @@ def test_worker_cau_hinh_sai_thi_dung_ngay() -> None:
     out, _ = proc.communicate(timeout=10)
     assert proc.returncode != 0
     assert "DATABASE_URL" in out
+
+
+def test_kiem_chieu_embedding_khi_khoi_dong_tc25() -> None:
+    import asyncio
+
+    import pytest
+
+    from app.core.config import Settings
+    from app.core.llm_client import EmbeddingDimMismatch
+    from app.workers import runner
+    from tests.fakes.fake_llm import FakeLlm
+
+    settings = Settings(**{**BASE_ENV, "EMBEDDING_DIM": "1024"})  # type: ignore[arg-type]
+    with pytest.raises(EmbeddingDimMismatch, match="768"):
+        asyncio.run(runner.startup_check(settings, FakeLlm(dim=768).client()))
+    asyncio.run(runner.startup_check(settings, FakeLlm(dim=1024).client()))  # đúng chiều: không lỗi
