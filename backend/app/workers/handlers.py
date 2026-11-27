@@ -1,7 +1,7 @@
 """Handler các bước ingest: CONVERT → READ_BATCH → (OCR_PAGE) → EMBED_BATCH (docs/04 UF-03, BR-08).
 
 Mỗi handler idempotent: chạy lại cho cùng bước cho kết quả y hệt (ghi đè trang/chunk của đúng cụm).
-EVALUATE do TASK-013 đăng ký.
+EVALUATE (TASK-013) tạo khi EMBED_BATCH cuối của nhà thầu + HSMT xong (BR-08).
 """
 
 from __future__ import annotations
@@ -14,10 +14,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.llm_client import CallContext, LlmClient
+from app.core.llm_client import CallContext, LlmClient, LlmError
 from app.models import Chunk, Document, Page, PipelineStep
 from app.models.enums import ChunkScope, DocumentStatus, StepType, TextSource
-from app.services import ingest
+from app.services import evaluation, ingest
+from app.services import pipeline as pipeline_svc
 from app.services.documents import resolve
 from app.services.llm_usage import DbUsageRecorder
 from app.services.pii_store import DbTokenStore
@@ -220,6 +221,49 @@ async def embed_batch(ctx: StepContext) -> list[NewStep] | ChildResolver:
             for (n, c), v in zip(pieces, vectors, strict=True)
         )
         await s.commit()
+    return _plan_evaluations(ctx)
+
+
+# ---- EVALUATE --------------------------------------------------------------------------------------
+
+
+def _plan_evaluations(ctx: StepContext) -> ChildResolver:
+    package_id, own_bidder = ctx.package_id, ctx.bidder_id
+
+    async def plan(session: AsyncSession) -> list[NewStep]:
+        """Sau khi khoá gói: nhà thầu đã xong mọi bước đọc (kèm HSMT) thì tạo EVALUATE từng tiêu chí."""
+        bidders = [own_bidder] if own_bidder else await evaluation.bidders_with_docs(session, package_id)
+        criteria = await evaluation.leaf_criteria(session, package_id) if bidders else []
+        steps: list[NewStep] = []
+        for b in bidders:
+            if not await pipeline_svc.embeds_settled(session, package_id, b):
+                continue
+            steps += [
+                NewStep(StepType.EVALUATE, f"{b}:{c.id}", bidder_id=b, criterion_id=c.id) for c in criteria
+            ]
+        return steps
+
+    return plan
+
+
+async def evaluate(ctx: StepContext) -> list[NewStep] | ChildResolver:
+    if ctx.bidder_id is None or ctx.criterion_id is None:
+        raise StepError("Bước EVALUATE thiếu nhà thầu hoặc tiêu chí")
+    llm = make_llm(ctx)
+    try:
+        await evaluation.evaluate_criterion(
+            sessionmaker=ctx.db.sessionmaker,
+            llm=llm,
+            settings=ctx.settings,
+            package_id=ctx.package_id,
+            bidder_id=ctx.bidder_id,
+            criterion_id=ctx.criterion_id,
+            step_id=ctx.step_id,
+        )
+    except LlmError as e:
+        raise StepError(str(e), transient=e.transient) from e
+    finally:
+        await llm.aclose()
     return []
 
 
@@ -228,3 +272,4 @@ def register(handlers: dict[StepType, Handler]) -> None:
     handlers[StepType.READ_BATCH] = read_batch
     handlers[StepType.OCR_PAGE] = ocr_page
     handlers[StepType.EMBED_BATCH] = embed_batch
+    handlers[StepType.EVALUATE] = evaluate
