@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
-from app.models import Document, Package, PipelineStep, User
+from app.models import Bidder, Document, Package, PipelineStep, User
 from app.models.enums import DocumentStatus, PackageStatus, StepStatus, StepType
 from app.services import audit
 from app.services.state_machine import transition
@@ -229,6 +229,7 @@ async def retry_step(
     step.finished_at = None
     step.locked_by = None
     await session.flush()
+    await _cascade_after_read_retry(session, step)
     await audit.record(
         session,
         actor_id=actor.id,
@@ -240,6 +241,113 @@ async def retry_step(
     )
     await session.refresh(step)
     return step
+
+
+_RESET_VALUES = {
+    "status": StepStatus.PENDING,
+    "attempts": 0,
+    "last_error": None,
+    "finished_at": None,
+    "locked_by": None,
+}
+
+
+async def _cascade_after_read_retry(session: AsyncSession, step: PipelineStep) -> None:
+    """BR-19: chạy lại CONVERT/READ_BATCH/OCR_PAGE ⇒ EMBED_BATCH của file và EVALUATE mọi tiêu chí của
+    nhà thầu (HSMT: mọi nhà thầu) cũng về PENDING. Hàng đợi chỉ nhận EMBED_BATCH/EVALUATE khi các bước
+    đọc phía trước đã xong (`queue._waiting_on_dependencies`)."""
+    read_steps = (StepType.CONVERT, StepType.READ_BATCH, StepType.OCR_PAGE)
+    if step.step_type not in read_steps or step.document_id is None:
+        return
+    doc = await session.get(Document, step.document_id)
+    if doc is not None:
+        doc.status = DocumentStatus.PROCESSING
+    reset = {**_RESET_VALUES, "run_after": func.now()}
+    done_or_loi = (StepStatus.DONE, StepStatus.LOI)
+    await session.execute(
+        update(PipelineStep)
+        .where(
+            PipelineStep.document_id == step.document_id,
+            PipelineStep.step_type == StepType.EMBED_BATCH,
+            PipelineStep.status.in_(done_or_loi),
+        )
+        .values(**reset)
+    )
+    evaluate = update(PipelineStep).where(
+        PipelineStep.package_id == step.package_id,
+        PipelineStep.step_type == StepType.EVALUATE,
+        PipelineStep.status.in_(done_or_loi),
+    )
+    if doc is not None and doc.bidder_id is not None:
+        evaluate = evaluate.where(PipelineStep.bidder_id == doc.bidder_id)
+    await session.execute(evaluate.values(**reset))
+
+
+async def request_reevaluate(
+    session: AsyncSession,
+    package_id: uuid.UUID,
+    bidder_id: uuid.UUID,
+    criterion_ids: list[uuid.UUID],
+    *,
+    actor: User,
+    ip: str | None,
+) -> list[uuid.UUID]:
+    """Đánh giá lại một số tiêu chí của nhà thầu (BR-19): EVALUATE về PENDING (tạo nếu chưa có). Chỉ ở
+    EXPERT_REVIEW; hàng đợi tự chờ ingest tài liệu làm rõ xong. Không commit."""
+    from app.services import evaluation  # tránh vòng import
+
+    package = await _lock_package(session, package_id)
+    if package.status is not PackageStatus.EXPERT_REVIEW:
+        raise AppError(
+            ErrorCode.INVALID_STATE,
+            details={"guard": "PACKAGE_NOT_EXPERT_REVIEW", "status": package.status.value},
+        )
+    bidder = await session.get(Bidder, bidder_id)
+    if bidder is None or bidder.package_id != package_id:
+        raise AppError(ErrorCode.NOT_FOUND, "Không tìm thấy nhà thầu")
+    wanted = list(dict.fromkeys(criterion_ids))
+    valid = {c.id for c in await evaluation.leaf_criteria(session, package_id)}
+    if not wanted or any(c not in valid for c in wanted):
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR, details={"criterion_ids": ["Cần ít nhất một tiêu chí thuộc gói"]}
+        )
+    keys = [f"{bidder_id}:{c}" for c in wanted]
+    running = await session.scalar(
+        select(func.count(PipelineStep.id)).where(
+            PipelineStep.step_type == StepType.EVALUATE,
+            PipelineStep.step_key.in_(keys),
+            PipelineStep.status == StepStatus.RUNNING,
+        )
+    )
+    if running:
+        raise AppError(ErrorCode.INVALID_STATE, details={"guard": "EVALUATE_RUNNING"})
+    await _add_children(
+        session,
+        package_id,
+        [
+            NewStep(StepType.EVALUATE, k, bidder_id=bidder_id, criterion_id=c)
+            for k, c in zip(keys, wanted, strict=True)
+        ],
+    )
+    await session.execute(
+        update(PipelineStep)
+        .where(
+            PipelineStep.step_type == StepType.EVALUATE,
+            PipelineStep.step_key.in_(keys),
+            PipelineStep.status.in_((StepStatus.DONE, StepStatus.LOI)),
+        )
+        .values(**_RESET_VALUES, run_after=func.now())
+    )
+    await audit.record(
+        session,
+        actor_id=actor.id,
+        action="REEVALUATE_REQUESTED",
+        entity="bidders",
+        entity_id=bidder_id,
+        after={"package_id": str(package_id), "criterion_ids": [str(c) for c in wanted]},
+        ip=ip,
+    )
+    return wanted
 
 
 async def embeds_settled(session: AsyncSession, package_id: uuid.UUID, bidder_id: uuid.UUID) -> bool:

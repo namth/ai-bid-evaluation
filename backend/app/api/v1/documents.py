@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Request, UploadFile, status
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.deps import (
     CurrentUser,
@@ -21,15 +21,42 @@ from app.core.deps import (
     rate_limited,
 )
 from app.core.errors import AppError, ErrorCode
-from app.models import Bidder, Document, Package, Page
-from app.models.enums import DocumentKind, DocumentStatus, PackageStatus, UserRole
+from app.models import AuditLog, Bidder, Document, Package, Page
+from app.models.enums import DocumentKind, DocumentStatus, PackageStatus, StepType, UserRole
 from app.schemas.documents import DocumentList, DocumentOut, PageOut
 from app.services import audit
 from app.services import documents as store
+from app.services.pipeline import NewStep, _add_children
 
 router = APIRouter(tags=["documents"])
 
-_UPLOAD_KINDS = {DocumentKind.HSMT, DocumentKind.EHSDT}
+_UPLOAD_KINDS = {DocumentKind.HSMT, DocumentKind.EHSDT, DocumentKind.EHSDT_CLARIFICATION}
+
+
+async def _clarification_round(
+    session: SessionDep, package_id: uuid.UUID, bidder_id: uuid.UUID | None
+) -> int:
+    """Vòng làm rõ (BR-19): max+1 nếu vòng gần nhất đã được yêu cầu đánh giá lại; ngược lại cộng dồn vào
+    vòng đang mở (nhiều file cùng một đợt)."""
+    latest = (
+        await session.execute(
+            select(func.max(Document.clarification_round), func.max(Document.created_at)).where(
+                Document.package_id == package_id,
+                Document.bidder_id == bidder_id,
+                Document.kind == DocumentKind.EHSDT_CLARIFICATION,
+            )
+        )
+    ).one()
+    if latest[0] is None:
+        return 1
+    reevaluated = await session.scalar(
+        select(func.count(AuditLog.id)).where(
+            AuditLog.action == "REEVALUATE_REQUESTED",
+            AuditLog.entity_id == bidder_id,
+            AuditLog.created_at >= latest[1],
+        )
+    )
+    return int(latest[0]) + (1 if reevaluated else 0)
 
 
 @router.post(
@@ -50,10 +77,13 @@ async def upload_document(
     if retry is not None:
         raise rate_limited(retry)
     if kind not in _UPLOAD_KINDS:
-        # EHSDT_CLARIFICATION: TASK-031; KB: /kb/documents
+        # KB: /kb/documents
         raise AppError(ErrorCode.VALIDATION_ERROR, details={"kind": ["Loại tài liệu chưa được hỗ trợ ở đây"]})
-    if package.status is not PackageStatus.DRAFT:
-        raise AppError(ErrorCode.INVALID_STATE, details={"guard": "PACKAGE_NOT_DRAFT"})
+    clarification = kind is DocumentKind.EHSDT_CLARIFICATION
+    required = PackageStatus.EXPERT_REVIEW if clarification else PackageStatus.DRAFT
+    if package.status is not required:
+        guard = "PACKAGE_NOT_EXPERT_REVIEW" if clarification else "PACKAGE_NOT_DRAFT"
+        raise AppError(ErrorCode.INVALID_STATE, details={"guard": guard})
     if kind is DocumentKind.HSMT:
         if bidder_id is not None:
             raise AppError(ErrorCode.VALIDATION_ERROR, details={"bidder_id": ["HSMT không thuộc nhà thầu"]})
@@ -63,6 +93,7 @@ async def upload_document(
         bidder = await session.get(Bidder, bidder_id)
         if bidder is None or bidder.package_id != package.id:
             raise AppError(ErrorCode.VALIDATION_ERROR, details={"bidder_id": ["Nhà thầu không thuộc gói"]})
+    round_no = await _clarification_round(session, package.id, bidder_id) if clarification else None
 
     stored = await store.store_upload(
         file,
@@ -81,10 +112,18 @@ async def upload_document(
             original_path=stored.relative_path,
             sha256=stored.sha256,
             size_bytes=stored.size_bytes,
-            status=DocumentStatus.UPLOADED,
+            clarification_round=round_no,
+            status=DocumentStatus.PROCESSING if clarification else DocumentStatus.UPLOADED,
         )
         session.add(doc)
         await session.flush()
+        if clarification:
+            # BR-19: tài liệu làm rõ vào ingest ngay (gói vẫn EXPERT_REVIEW)
+            await _add_children(
+                session,
+                package.id,
+                [NewStep(StepType.CONVERT, str(doc.id), document_id=doc.id, bidder_id=bidder_id)],
+            )
         await audit.record(
             session,
             actor_id=user.id,
@@ -97,9 +136,20 @@ async def upload_document(
                 "bidder_id": str(bidder_id) if bidder_id else None,
                 "size_bytes": stored.size_bytes,
                 "sha256": stored.sha256,
+                **({"clarification_round": round_no} if clarification else {}),
             },
             ip=client_ip(request),
         )
+        if clarification:
+            await audit.record(
+                session,
+                actor_id=user.id,
+                action="CLARIFICATION_UPLOADED",
+                entity="documents",
+                entity_id=doc.id,
+                after={"bidder_id": str(bidder_id), "round": round_no, "package_id": str(package.id)},
+                ip=client_ip(request),
+            )
         await session.commit()
     except BaseException:
         store.remove_file(settings.UPLOAD_DIR, stored.relative_path)

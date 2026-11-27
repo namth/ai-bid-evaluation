@@ -8,12 +8,14 @@ from __future__ import annotations
 import uuid
 from collections.abc import Collection
 from datetime import timedelta
+from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, exists, func, not_, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
-from app.models import PipelineStep, WorkerHeartbeat
+from app.models import Document, PipelineStep, WorkerHeartbeat
 from app.models.enums import StepQueue, StepStatus, StepType
 
 # BR-08: lỗi tạm thời retry 3 lần, lùi 2 s / 8 s / 32 s; lần thứ 4 thất bại → LOI
@@ -28,6 +30,36 @@ QUEUE_OF: dict[StepType, StepQueue] = {
     StepType.EMBED_BATCH: StepQueue.LLM,
     StepType.EVALUATE: StepQueue.LLM,
 }
+
+
+_OPEN = (StepStatus.PENDING, StepStatus.RUNNING)
+_READ_STEPS = (StepType.CONVERT, StepType.READ_BATCH, StepType.OCR_PAGE)
+
+
+def _waiting_on_dependencies() -> Any:
+    """Bước chưa được nhận vì bước đọc của nó đang mở (BR-19: chạy lại theo dây chuyền).
+
+    - EMBED_BATCH chờ CONVERT/READ_BATCH/OCR_PAGE của cùng tài liệu.
+    - EVALUATE chờ mọi bước đọc/embed của tài liệu nhà thầu và HSMT (cùng điều kiện `embeds_settled`).
+    """
+    dep = aliased(PipelineStep)
+    same_doc = exists().where(
+        dep.document_id == PipelineStep.document_id, dep.status.in_(_OPEN), dep.step_type.in_(_READ_STEPS)
+    )
+    bidder_docs = select(Document.id).where(
+        Document.package_id == PipelineStep.package_id,
+        or_(Document.bidder_id == PipelineStep.bidder_id, Document.bidder_id.is_(None)),
+    )
+    any_doc = exists().where(
+        dep.package_id == PipelineStep.package_id,
+        dep.status.in_(_OPEN),
+        dep.step_type.in_((*_READ_STEPS, StepType.EMBED_BATCH)),
+        dep.document_id.in_(bidder_docs.correlate(PipelineStep)),
+    )
+    return or_(
+        and_(PipelineStep.step_type == StepType.EMBED_BATCH, same_doc),
+        and_(PipelineStep.step_type == StepType.EVALUATE, any_doc),
+    )
 
 
 async def claim(
@@ -46,6 +78,7 @@ async def claim(
             PipelineStep.queue == queue,
             PipelineStep.run_after <= func.now(),
             PipelineStep.step_type.in_(step_types),
+            not_(_waiting_on_dependencies()),
         )
         .order_by(PipelineStep.run_after, PipelineStep.created_at)
         .limit(1)

@@ -69,3 +69,12 @@ class ExpertIn(BaseModel):
 
     expert_result: ExpertResult
     expert_comment: str | None = Field(default=None, max_length=4000)
+
+
+class ReevaluateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    criterion_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class ReevaluateOut(BaseModel):
+    criterion_ids: list[uuid.UUID]

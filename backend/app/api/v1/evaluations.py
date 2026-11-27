@@ -8,7 +8,14 @@ from collections import defaultdict
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 
-from app.core.deps import CurrentUser, ScopedPackage, SessionDep, client_ip, get_package_scoped
+from app.core.deps import (
+    CurrentUser,
+    ScopedPackage,
+    SessionDep,
+    WritablePackage,
+    client_ip,
+    get_package_scoped,
+)
 from app.core.errors import AppError, ErrorCode
 from app.core.security import utcnow
 from app.models import Bidder, Citation, Criterion, Evaluation, Package, Page
@@ -21,9 +28,11 @@ from app.schemas.review import (
     EvaluationList,
     EvaluationOut,
     ExpertIn,
+    ReevaluateIn,
+    ReevaluateOut,
     ToolCallOut,
 )
-from app.services import audit
+from app.services import audit, pipeline
 
 router = APIRouter(tags=["evaluations"])
 
@@ -185,3 +194,20 @@ async def set_expert_result(
     if crit is None:
         raise AppError(ErrorCode.NOT_FOUND, "Không tìm thấy tiêu chí")
     return (await _out(session, [(ev, crit)]))[0]
+
+
+@router.post("/packages/{package_id}/bidders/{bidder_id}/reevaluate", response_model=ReevaluateOut)
+async def reevaluate(
+    bidder_id: uuid.UUID,
+    body: ReevaluateIn,
+    request: Request,
+    package: WritablePackage,
+    user: CurrentUser,
+    session: SessionDep,
+) -> ReevaluateOut:
+    """Đánh giá lại một số tiêu chí sau khi có tài liệu làm rõ (BR-19, TC-42)."""
+    ids = await pipeline.request_reevaluate(
+        session, package.id, bidder_id, body.criterion_ids, actor=user, ip=client_ip(request)
+    )
+    await session.commit()
+    return ReevaluateOut(criterion_ids=ids)
