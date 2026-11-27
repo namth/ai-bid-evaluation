@@ -63,6 +63,15 @@ Theo docs/05 mục Tool tính toán an toàn. Hàm ngày:
 | `years_between(a, b)` | Số năm **tròn** từ `a` đến `b` (chưa đủ năm thì không tính) |
 Biểu thức không hợp lệ hoặc sai kiểu → tool trả lỗi cho Agent (Agent được thử lại trong giới hạn `AGENT_MAX_STEPS`), không ném exception ra ngoài.
 
+## BR-07b Tool đọc của Agent (DEC-070)
+| Tool | Vào → ra | Lỗi |
+|---|---|---|
+| `read_page(file_id, page)` | nguyên văn trang (đã cắt ≤ `EVAL_CONTEXT_MAX_CHARS`/4 ký tự) + `text_source` | `OUT_OF_SCOPE`, `PAGE_NOT_FOUND` |
+| `list_documents()` | `[{file_id, name, kind, page_count}]` của nhà thầu đang chấm, E-HSMT, tài liệu làm rõ | — |
+| `parse_value(text, type)` | `type` ∈ `money|number|percent|date` → chuỗi chuẩn như `calculate.inputs` (BR-10) | `PARSE_FAILED` |
+| `search_knowledge(query)` | ≤ `RETRIEVAL_TOP_K` đoạn KB ACTIVE kèm tên tài liệu + trang | — |
+Quy tắc: chỉ đọc, tất định, không mạng, không ghi DB; chỉ thấy phạm vi DEC-056 (ngoài phạm vi → `OUT_OF_SCOPE`, không lộ file của gói/nhà thầu khác). Kết quả tool đọc **không thay** citation: BR-03/BR-05 vẫn hậu kiểm trên trang thật. Không ghi `tool_calls`; mỗi lần gọi tính vào `AGENT_MAX_STEPS`; log chỉ gồm tên tool và độ dài, không nội dung. Lỗi tool trả cho Agent như BR-07.
+
 ## BR-08 Bước pipeline & hàng đợi (DEC-039, DEC-054, DEC-055)
 - Khóa duy nhất `(step_type, step_key)`; chạy lại bước DONE là no-op. Chạy lại = đặt bản ghi về PENDING, không tạo bản ghi mới.
 - Mỗi bước thuộc một `queue`: `HEAVY` (CONVERT, READ_BATCH, EXPORT) hoặc `LLM` (OCR_PAGE, EMBED_BATCH, EVALUATE); số bước RUNNING đồng thời mỗi luồng ≤ `HEAVY_CONCURRENCY` / `LLM_CONCURRENCY`.

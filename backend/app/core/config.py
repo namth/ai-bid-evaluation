@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     EMBED_BATCH_SIZE: int = Field(default=16, ge=1)
     RETRIEVAL_TOP_K: int = Field(default=8, ge=1)
     EVAL_CONTEXT_MAX_CHARS: int = Field(default=24000, ge=1000)
-    AGENT_MAX_STEPS: int = Field(default=8, ge=1)
+    AGENT_MAX_STEPS: int = Field(default=12, ge=1)
     SOFFICE_TIMEOUT_S: int = Field(default=180, gt=0)
 
     # Lưu trữ
