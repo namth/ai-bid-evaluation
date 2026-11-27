@@ -18,6 +18,7 @@ from app.core.llm_client import CallContext, LlmClient, LlmError
 from app.models import Chunk, Document, Page, PipelineStep
 from app.models.enums import ChunkScope, DocumentStatus, StepType, TextSource
 from app.services import evaluation, ingest
+from app.services import exports as exports_svc
 from app.services import pipeline as pipeline_svc
 from app.services.documents import resolve
 from app.services.llm_usage import DbUsageRecorder
@@ -267,9 +268,15 @@ async def evaluate(ctx: StepContext) -> list[NewStep] | ChildResolver:
     return []
 
 
+async def export(ctx: StepContext) -> list[NewStep] | ChildResolver:
+    await exports_svc.run_export(ctx)
+    return []
+
+
 def register(handlers: dict[StepType, Handler]) -> None:
     handlers[StepType.CONVERT] = convert
     handlers[StepType.READ_BATCH] = read_batch
     handlers[StepType.OCR_PAGE] = ocr_page
     handlers[StepType.EMBED_BATCH] = embed_batch
     handlers[StepType.EVALUATE] = evaluate
+    handlers[StepType.EXPORT] = export

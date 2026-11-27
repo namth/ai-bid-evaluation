@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "pymupdf>=1.24,<2",
     "pdfplumber>=0.11",
+    "openpyxl>=3.1",
 ]
 
 [dependency-groups]
@@ -29,6 +30,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.10",
     "pyyaml>=6",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 [tool.uv]
