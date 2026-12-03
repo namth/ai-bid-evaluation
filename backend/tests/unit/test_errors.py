@@ -127,7 +127,8 @@ async def test_loi_khong_xu_ly_khong_lo_noi_dung(
 async def test_health_ok(client: httpx.AsyncClient) -> None:
     r = await client.get("/api/v1/health")
     assert r.status_code == 200
-    assert r.json() == {"db": "ok", "worker": "unknown"}
+    # DB test dùng chung: test worker chạy trước trong vòng 60 s để lại heartbeat → "ok"
+    assert r.json()["db"] == "ok" and r.json()["worker"] in ("unknown", "ok")
 
 
 async def test_health_db_loi(make_settings: Callable[..., Settings]) -> None:

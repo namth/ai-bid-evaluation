@@ -67,9 +67,9 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | POST | `/packages/{id}/submit` | C(P) | EXPERT_REVIEW → LEADER_REVIEW |
 | POST | `/packages/{id}/approve` | L | LEADER_REVIEW → COMPLETED |
 | POST | `/packages/{id}/return` | L | `{reason}` → EXPERT_REVIEW |
-| GET | `/packages/{id}/summary` | A, L, C(P) | Bảng so sánh nhà thầu |
+| GET | `/packages/{id}/summary` | A, L, C(P) | `{forms, is_draft, items[{index,name,tax_code,bid_price_vnd,conclusions{MAU_xx},fail_count,unclear_count,responsive,price_rank}], min_price_vnd, avg_price_vnd}`; `items` theo xếp hạng giá, nhà thầu không xếp hạng ở cuối (BR-17, DEC-076) |
 | POST | `/packages/{id}/exports` | A, L, C(P) | Tạo bước EXPORT (luồng HEAVY); trả `ExportOut` (202). Chỉ khi gói ở EXPERT_REVIEW/LEADER_REVIEW/COMPLETED, ngược lại 409 `EXPORT_NOT_ALLOWED` |
-| GET | `/packages/{id}/llm-usage` | A | Tổng token/chi phí theo vai trò model và bước (DEC-059) |
+| GET | `/packages/{id}/llm-usage` | A | `{items[{role,model,step_type,calls,failed_calls,prompt_tokens,completion_tokens,cost_usd,avg_latency_ms}], total_*}` theo vai trò model và bước (DEC-059); `cost_usd` là chuỗi thập phân; gói không có → 404 |
 | GET | `/exports/{id}` | như gói | Trạng thái `PROCESSING`/`READY`/`FAILED` (suy ra từ bước EXPORT); ngoài phạm vi → 404 |
 | GET | `/exports/{id}/download` | như gói | Tải zip khi `READY`; chưa sẵn sàng → 409 `EXPORT_NOT_READY` |
 | GET/POST | `/criteria-sets` | GET: A, C; POST: A | GET: chỉ bộ mẫu `{items:[{id,name,source_set_id,item_count,created_at}]}`; POST `{name, source_set_id?}` → 201, có `source_set_id` thì nhân bản sâu bộ mẫu đó; audit `CRITERIA_SET_CREATED` |

@@ -110,7 +110,12 @@ def test_ket_luan_la_cong_thuc_nhu_mau_01() -> None:
 def test_zip_chi_co_mau02b_khi_co_tieu_chi_va_lamro_gom_02b() -> None:
     with_02b = _bidder(_rows(AiResult.CAN_LAM_RO))
     names = ZipFile(BytesIO(build_zip(_pkg(with_02b)))).namelist()
-    assert names == ["Mau01_Cong_ty_A.xlsx", "Mau02B_Cong_ty_A.xlsx", "LamRo_Cong_ty_A.xlsx"]
+    assert names == [
+        "TongHop.xlsx",
+        "Mau01_Cong_ty_A.xlsx",
+        "Mau02B_Cong_ty_A.xlsx",
+        "LamRo_Cong_ty_A.xlsx",
+    ]
     assert [(f, r.code) for f, r in clarification_rows(with_02b)] == [("Mẫu 02B", "1.1")]
     without = BidderReport(name="Công ty A", tax_code=None)
     assert "Mau02B_Cong_ty_A.xlsx" not in ZipFile(BytesIO(build_zip(_pkg(without)))).namelist()

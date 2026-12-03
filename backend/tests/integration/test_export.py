@@ -124,6 +124,7 @@ async def test_xuat_end_to_end_tai_ve_zip_dung_ten_va_noi_dung(
             "LamRo_Cong_ty_Dai_Phat.xlsx",
             "Mau01_Cong_ty_Binh_An.xlsx",
             "Mau01_Cong_ty_Dai_Phat.xlsx",
+            "TongHop.xlsx",
         ]
         ws = load_workbook(BytesIO(zf.read("Mau01_Cong_ty_Dai_Phat.xlsx"))).active
         assert "(BẢN NHÁP)" in ws["A1"].value

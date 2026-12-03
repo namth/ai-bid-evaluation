@@ -67,6 +67,7 @@ def test_zip_chi_co_lamro_cho_nha_thau_can_lam_ro() -> None:
             "LamRo_Cong_ty_Dai_Phat.xlsx",
             "Mau01_Cong_ty_Binh_An.xlsx",
             "Mau01_Cong_ty_Dai_Phat.xlsx",
+            "TongHop.xlsx",
         ]
         for n in zf.namelist():
             load_workbook(BytesIO(zf.read(n)))
@@ -79,7 +80,7 @@ def test_ten_trung_va_ky_tu_duong_dan_khong_thoat_zip() -> None:
     a = BidderReport(name="../x", tax_code=None, rows=())
     with ZipFile(BytesIO(build_zip(_pkg(a, a)))) as zf:
         assert all("/" not in n and ".." not in n for n in zf.namelist())
-        assert len(set(zf.namelist())) == len(zf.namelist()) == 2
+        assert len(set(zf.namelist())) == len(zf.namelist()) == 3  # 2 Mau01 + TongHop
 
 
 def test_ten_zip_theo_br13() -> None:

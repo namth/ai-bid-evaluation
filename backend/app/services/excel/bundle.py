@@ -1,4 +1,4 @@
-"""Gói zip báo cáo của một gói thầu (BR-13): Mau01, Mau02/Mau02B (khi có tiêu chí), LamRo cho mỗi nhà thầu."""
+"""Zip báo cáo của một gói (BR-13): TongHop + mỗi nhà thầu Mau01, Mau02/Mau02B (khi có tiêu chí), LamRo."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from app.services.excel.mau01 import build_mau01
 from app.services.excel.mau02 import build_mau02
 from app.services.excel.mau02b import build_mau02b
 from app.services.excel.model import PackageReport
+from app.services.excel.tonghop import build_tonghop
 
 
 def zip_name(code: str, at: datetime, *, is_draft: bool) -> str:
@@ -24,6 +25,7 @@ def build_zip(report: PackageReport) -> bytes:
     buf = BytesIO()
     slugs = c.unique_slugs([b.name for b in report.bidders])
     with ZipFile(buf, "w", ZIP_DEFLATED) as zf:
+        zf.writestr("TongHop.xlsx", build_tonghop(report))
         for slug, bidder in zip(slugs, report.bidders, strict=True):
             zf.writestr(f"Mau01_{slug}.xlsx", build_mau01(report, bidder))
             if bidder.rows02:
