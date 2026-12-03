@@ -26,5 +26,5 @@ e2e:
 	else echo "(chưa có frontend — bỏ qua)"; fi
 
 eval:
-	@if [ -d $(BACKEND)/eval ]; then cd $(BACKEND) && $(UV) run python -m eval $(if $(EVAL_DRY_RUN),--dry-run,); \
+	@if [ -d $(BACKEND)/eval ]; then cd $(BACKEND) && $(UV) run python -m eval $(if $(EVAL_DRY_RUN),--dry-run,--package "$(EVAL_PACKAGE)" --labels "$(EVAL_LABELS)"); \
 	else echo "(chưa có backend/eval — TASK-029)"; fi

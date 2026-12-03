@@ -64,5 +64,5 @@ Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.tes
 ## Tiêu chuẩn bàn giao QA
 - `make test` xanh, coverage `app/services` ≥ 85%; mọi TC-01…TC-12 xanh; TC-36…TC-49 xanh khi task tương ứng đã làm.
 - `make e2e` xanh cho milestone đang bàn giao.
-- `make eval` chạy tay có báo cáo trong `docs/qa/reports/QA-REPORT-YYYYMMDD-HHMM.md`.
+- `make eval` chạy tay có báo cáo trong `docs/qa/reports/QA-REPORT-YYYYMMDD-HHMM.md` (DEC-077): `make eval EVAL_PACKAGE=<uuid gói> EVAL_LABELS=<file nhãn ngoài repo>`; thử nhanh không cần DB: `make eval EVAL_DRY_RUN=1`.
 - Checklist thủ công theo milestone ở `docs/qa/checklist-<milestone>.md`.
