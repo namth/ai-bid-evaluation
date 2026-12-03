@@ -1,4 +1,4 @@
-"""Gói zip báo cáo của một gói thầu (BR-13): Mau01_<NT>.xlsx và LamRo_<NT>.xlsx cho mỗi nhà thầu."""
+"""Gói zip báo cáo của một gói thầu (BR-13): Mau01, Mau02 (khi có tiêu chí Mẫu 02), LamRo cho mỗi nhà thầu."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from app.services.excel import common as c
 from app.services.excel.lamro import build_lamro, has_clarifications
 from app.services.excel.mau01 import build_mau01
+from app.services.excel.mau02 import build_mau02
 from app.services.excel.model import PackageReport
 
 
@@ -24,6 +25,8 @@ def build_zip(report: PackageReport) -> bytes:
     with ZipFile(buf, "w", ZIP_DEFLATED) as zf:
         for slug, bidder in zip(slugs, report.bidders, strict=True):
             zf.writestr(f"Mau01_{slug}.xlsx", build_mau01(report, bidder))
+            if bidder.rows02:
+                zf.writestr(f"Mau02_{slug}.xlsx", build_mau02(report, bidder))
             if has_clarifications(bidder):
                 zf.writestr(f"LamRo_{slug}.xlsx", build_lamro(report, bidder))
     return buf.getvalue()

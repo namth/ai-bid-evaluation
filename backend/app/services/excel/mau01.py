@@ -110,12 +110,20 @@ def _conclusion(ws: Worksheet, r: int, label: str, formula: str, *, with_clr: bo
     c.box(ws, f"A{r}:{LAST_COL}{r}")
 
 
-def build_mau01(package: PackageReport, bidder: BidderReport) -> bytes:
+def render_form(
+    package: PackageReport,
+    bidder: BidderReport,
+    rows: tuple[Row, ...],
+    *,
+    sheet: str,
+    heading: str,
+) -> tuple[Workbook, Worksheet, int]:
+    """Dựng bảng tiêu chí dùng chung cho Mẫu 01/02; trả (workbook, sheet, dòng trống đầu tiên bên dưới)."""
     wb = Workbook()
     ws = wb.active or wb.create_sheet()
-    ws.title = SHEET
+    ws.title = sheet
 
-    title = "BẢNG ĐÁNH GIÁ E-HSDT — MẪU SỐ 01" + (" (BẢN NHÁP)" if package.is_draft else "")
+    title = heading + (" (BẢN NHÁP)" if package.is_draft else "")
     ws.merge_cells(f"A1:{LAST_COL}1")
     c.put_text(ws, "A1", title)
     ws["A1"].font = Font(bold=True, size=14)
@@ -153,11 +161,11 @@ def build_mau01(package: PackageReport, bidder: BidderReport) -> bytes:
     c.box(ws, f"A6:{LAST_COL}7")
 
     r = FIRST_ROW
-    for row in bidder.rows:
+    for row in rows:
         _write_row(ws, r, row)
         r += 1
     last = max(r - 1, FIRST_ROW)
-    if bidder.rows:
+    if rows:
         c.box(ws, f"A{FIRST_ROW}:{LAST_COL}{last}")
     else:
         r = FIRST_ROW + 1  # giữ một dòng trống để công thức có vùng hợp lệ
@@ -171,10 +179,16 @@ def build_mau01(package: PackageReport, bidder: BidderReport) -> bytes:
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+    return wb, ws, r + 3
 
+
+def build_mau01(package: PackageReport, bidder: BidderReport) -> bytes:
+    wb, _, _ = render_form(
+        package, bidder, bidder.rows, sheet=SHEET, heading="BẢNG ĐÁNH GIÁ E-HSDT — MẪU SỐ 01"
+    )
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()
 
 
-__all__ = ["FIRST_ROW", "SHEET", "auto_formula", "build_mau01", "expert_formula"]
+__all__ = ["FIRST_ROW", "LAST_COL", "SHEET", "auto_formula", "build_mau01", "expert_formula", "render_form"]

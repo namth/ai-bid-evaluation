@@ -1,4 +1,4 @@
-"""Seed bộ tiêu chí mẫu "Hàng hóa CNTT — Mẫu 01" (docs/15, TASK-012).
+"""Seed bộ tiêu chí mẫu "Hàng hóa CNTT — Mẫu 01, 02" (docs/15, TASK-012, TASK-022).
 
     docker compose exec api python -m app.scripts.seed_criteria
 
@@ -21,12 +21,34 @@ from app.schemas.criteria import CriterionIn, CriterionParams, FieldType, ParamF
 from app.services import audit
 from app.services.criteria import replace_items
 
-TEMPLATE_NAME = "Hàng hóa CNTT — Mẫu 01"
+TEMPLATE_NAME = "Hàng hóa CNTT — Mẫu 01, 02"
 _F, _K = CriteriaForm.MAU_01, CriterionKind
 
 
 def _row(code: str, title: str, kind: CriterionKind, parent: str | None = None, **kw: object) -> CriterionIn:
     return CriterionIn(form=_F, code=code, parent_code=parent, title=title, kind=kind, **kw)
+
+
+def _row02(
+    code: str, title: str, kind: CriterionKind, parent: str | None = None, **kw: object
+) -> CriterionIn:
+    return CriterionIn(form=CriteriaForm.MAU_02, code=code, parent_code=parent, title=title, kind=kind, **kw)
+
+
+def _contract_fields(n: int) -> list[ParamField]:
+    """Một hợp đồng tương tự: khoá `hd<N>_…` để Excel Mẫu 02 gom thành bảng (DEC-073)."""
+    return [
+        ParamField(key=f"hd{n}_ten", label=f"Hợp đồng {n}: tên", type=FieldType.TEXT, required=n == 1),
+        ParamField(
+            key=f"hd{n}_ben_giao", label=f"Hợp đồng {n}: chủ đầu tư", type=FieldType.TEXT, required=False
+        ),
+        ParamField(
+            key=f"hd{n}_nam", label=f"Hợp đồng {n}: năm hoàn thành", type=FieldType.TEXT, required=False
+        ),
+        ParamField(
+            key=f"hd{n}_gia_tri", label=f"Hợp đồng {n}: giá trị", type=FieldType.MONEY, required=n == 1
+        ),
+    ]
 
 
 ITEMS: list[CriterionIn] = [
@@ -92,6 +114,44 @@ ITEMS: list[CriterionIn] = [
         "3",
         requirement="Trường hợp liên danh: có thỏa thuận liên danh đúng mẫu, nêu rõ thành viên đứng đầu và phân chia công việc.",
         mandatory=False,
+    ),
+]
+
+ITEMS += [
+    _row02("1", "Năng lực tài chính", _K.GROUP),
+    _row02(
+        "1.1",
+        "Doanh thu bình quân hằng năm",
+        _K.QUANTITATIVE,
+        "1",
+        requirement="Doanh thu bình quân hằng năm trong các năm gần nhất không thấp hơn mức yêu cầu của E-HSMT.",
+        params=CriterionParams(
+            fields=[
+                ParamField(key="doanh_thu_bq", label="Doanh thu bình quân", type=FieldType.MONEY),
+                ParamField(key="doanh_thu_yc", label="Doanh thu tối thiểu yêu cầu", type=FieldType.MONEY),
+            ],
+            formula="doanh_thu_bq >= doanh_thu_yc",
+        ),
+    ),
+    _row02("2", "Kinh nghiệm", _K.GROUP),
+    _row02(
+        "2.1",
+        "Hợp đồng tương tự",
+        _K.QUANTITATIVE,
+        "2",
+        requirement=(
+            "Số hợp đồng tương tự đã hoàn thành và tổng giá trị đáp ứng yêu cầu của E-HSMT. "
+            "Trích từng hợp đồng (tối đa 3) kèm trích dẫn."
+        ),
+        params=CriterionParams(
+            fields=[
+                ParamField(key="so_hd_yc", label="Số hợp đồng tương tự tối thiểu", type=FieldType.NUMBER),
+                ParamField(key="gia_tri_yc", label="Giá trị tối thiểu mỗi hợp đồng", type=FieldType.MONEY),
+                *_contract_fields(1),
+                *_contract_fields(2),
+                *_contract_fields(3),
+            ],
+        ),
     ),
 ]
 

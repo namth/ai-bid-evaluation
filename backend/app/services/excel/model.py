@@ -28,6 +28,7 @@ class Row:
     citations: tuple[str, ...] = ()  # "file — tr. N"
     expert_result: ExpertResult | None = None
     expert_comment: str | None = None
+    fields: tuple[tuple[str, str], ...] = ()  # (key, value) đã trích; Mẫu 02 lấy bảng hợp đồng từ đây
 
     @property
     def is_leaf(self) -> bool:
@@ -39,6 +40,7 @@ class BidderReport:
     name: str
     tax_code: str | None
     rows: tuple[Row, ...] = field(default_factory=tuple)
+    rows02: tuple[Row, ...] = field(default_factory=tuple)  # tiêu chí Mẫu 02 (rỗng = không xuất Mẫu 02)
 
 
 @dataclass(frozen=True)

@@ -360,7 +360,7 @@ async def test_seed_bo_mau_cntt_hop_le_va_chay_lai_an_toan(
     [row] = [x for x in listing if x["name"] == TEMPLATE_NAME]
     assert row["item_count"] == len(ITEMS)
     detail = (await client.get(f"{SETS}/{row['id']}")).json()
-    assert {i["form"] for i in detail["items"]} == {"MAU_01"}
+    assert {i["form"] for i in detail["items"]} == {"MAU_01", "MAU_02"}
     assert any(i["params"] and i["params"]["formula"] for i in detail["items"])
     assert any(i["requires_visual"] for i in detail["items"])
     # Nhân bản được để tạo gói và dùng ngay để start (có tiêu chí không phải GROUP)

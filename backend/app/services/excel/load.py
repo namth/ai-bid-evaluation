@@ -50,12 +50,14 @@ async def load_report(session: AsyncSession, package_id: uuid.UUID, now: datetim
         else list(
             await session.scalars(
                 select(Criterion).where(
-                    Criterion.set_id == package.criteria_set_id, Criterion.form == CriteriaForm.MAU_01
+                    Criterion.set_id == package.criteria_set_id,
+                    Criterion.form.in_([CriteriaForm.MAU_01, CriteriaForm.MAU_02]),
                 )
             )
         )
     )
-    ordered = _ordered(criteria)
+    ordered = _ordered([c for c in criteria if c.form is CriteriaForm.MAU_01])
+    ordered02 = _ordered([c for c in criteria if c.form is CriteriaForm.MAU_02])
     by_id = {c.id: c for c in criteria}
     bidders = list(
         await session.scalars(
@@ -83,10 +85,9 @@ async def load_report(session: AsyncSession, package_id: uuid.UUID, now: datetim
             if ref not in cites[ev_id]:
                 cites[ev_id].append(ref)
 
-    reports: list[BidderReport] = []
-    for b in bidders:
+    def build_rows(b: Bidder, items: list[Criterion]) -> tuple[Row, ...]:
         rows: list[Row] = []
-        for c in ordered:
+        for c in items:
             is_group = c.kind is CriterionKind.GROUP
             ev = evals.get((b.id, c.id))
             rows.append(
@@ -103,9 +104,26 @@ async def load_report(session: AsyncSession, package_id: uuid.UUID, now: datetim
                     citations=tuple(cites.get(ev.id, ())) if ev else (),
                     expert_result=ev.expert_result if ev else None,
                     expert_comment=ev.expert_comment if ev else None,
+                    fields=tuple(
+                        (k, str(v.get("value") or ""))
+                        for k, v in (ev.extracted_fields or {}).items()
+                        if isinstance(v, dict)
+                    )
+                    if ev and not is_group
+                    else (),
                 )
             )
-        reports.append(BidderReport(name=b.name, tax_code=b.tax_code, rows=tuple(rows)))
+        return tuple(rows)
+
+    reports = [
+        BidderReport(
+            name=b.name,
+            tax_code=b.tax_code,
+            rows=build_rows(b, ordered),
+            rows02=build_rows(b, ordered02),
+        )
+        for b in bidders
+    ]
     return PackageReport(
         code=package.code,
         name=package.name,

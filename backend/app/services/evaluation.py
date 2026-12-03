@@ -714,7 +714,7 @@ async def leaf_criteria(session: AsyncSession, package_id: uuid.UUID) -> list[Cr
                 select(Criterion)
                 .where(
                     Criterion.set_id == package.criteria_set_id,
-                    Criterion.form == CriteriaForm.MAU_01,
+                    Criterion.form.in_([CriteriaForm.MAU_01, CriteriaForm.MAU_02]),
                     Criterion.kind != CriterionKind.GROUP,
                 )
                 .order_by(Criterion.sort_order, Criterion.code)
