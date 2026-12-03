@@ -38,9 +38,21 @@ docker compose -f deploy/docker-compose.yml exec postgres psql -U dauthau -d dau
 - Theo dõi chi phí LLM theo gói qua `GET /api/v1/packages/{id}/llm-usage` (DEC-059).
 
 ## Sao lưu / Khôi phục
-- Hằng ngày 02:00: `pg_dump -Fc` → `/backup/db/dauthau-YYYYMMDD.dump`; `rsync data/` → `/backup/data/`; giữ 7 bản ngày + 4 bản tuần. Khuyến nghị đồng bộ thêm ra ngoài VPS.
-- Khôi phục: dừng api/worker → `pg_restore --clean -d dauthau <file>` → khôi phục `data/` → khởi động.
-- Theo dõi đĩa: API trả 507 khi trống < `DISK_MIN_FREE_GB`; dọn `EXPORT_DIR` file > 30 ngày.
+- Script `deploy/backup.sh` (chạy từ gốc repo trên VPS): `pg_dump -Fc` qua container postgres → `/backup/db/daily/dauthau-YYYYMMDD.dump` (ghi file `.part`, kiểm `pg_restore --list` rồi mới đổi tên — dump hỏng không ghi đè bản tốt, script thoát 1); Chủ nhật sao thêm vào `/backup/db/weekly/`; giữ 7 bản ngày + 4 bản tuần; `rsync -a --delete data/` → `/backup/data/`; dọn `data/exports` file > 30 ngày. Đổi nơi lưu/số bản bằng biến `BACKUP_DIR`, `KEEP_DAILY`, `KEEP_WEEKLY`, `EXPORT_MAX_DAYS`.
+- Cron (root hoặc user trong nhóm docker), file mode 600:
+  ```cron
+  0 2 * * * cd /opt/dauthau && deploy/backup.sh >> /var/log/dauthau-backup.log 2>&1
+  ```
+  Khuyến nghị đồng bộ thêm `/backup` ra ngoài VPS (rclone/rsync sang máy khác); kiểm log hằng tuần.
+- Khôi phục:
+  ```bash
+  docker compose -f deploy/docker-compose.yml stop api worker
+  docker compose -f deploy/docker-compose.yml exec -T postgres pg_restore -U dauthau -d dauthau --clean --if-exists < /backup/db/daily/dauthau-YYYYMMDD.dump
+  rsync -a --delete /backup/data/ data/
+  docker compose -f deploy/docker-compose.yml up -d api worker
+  ```
+  Diễn tập khôi phục trên máy khác ít nhất mỗi quý.
+- Theo dõi đĩa: API trả 507 khi trống < `DISK_MIN_FREE_GB`.
 
 ## Rollback
 Checkout tag trước → build → nếu migration mới có downgrade an toàn thì `alembic downgrade -1`, nếu không thì khôi phục bản sao lưu trước khi deploy.
