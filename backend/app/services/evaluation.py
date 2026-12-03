@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy import ColumnElement, case, select
+from sqlalchemy import text as sql_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -363,10 +364,12 @@ class AgentTools:
         vec = await self._vector(query)
         if vec is None:
             return "[]"
-        async with self.session_factory() as s:
+        async with self.session_factory() as s, s.begin():
+            # DEC-056: HNSW một phần cho scope=KB; lọc ACTIVE sau quét → bật iterative scan để đủ top-k
+            await s.execute(sql_text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
             rows = (
                 await s.execute(
-                    select(KbDocument.title, Chunk.page_start, Chunk.text)
+                    select(KbDocument.title, KbDocument.version, Chunk.page_start, Chunk.meta, Chunk.text)
                     .join(Chunk, Chunk.document_id == KbDocument.document_id)
                     .where(KbDocument.status == KbStatus.ACTIVE, Chunk.scope == ChunkScope.KB)
                     .order_by(Chunk.embedding.cosine_distance(vec))
@@ -374,7 +377,18 @@ class AgentTools:
                 )
             ).all()
         return json.dumps(
-            [{"title": t, "page": p, "text": x[: SNIPPET_CHARS * 2]} for t, p, x in rows], ensure_ascii=False
+            [
+                {
+                    "title": t,
+                    "version": v,
+                    "article": (m or {}).get("article", ""),
+                    "clause": (m or {}).get("clause", ""),
+                    "page": p,
+                    "text": x[: SNIPPET_CHARS * 2],
+                }
+                for t, v, p, m, x in rows
+            ],
+            ensure_ascii=False,
         )
 
 

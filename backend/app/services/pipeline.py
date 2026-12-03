@@ -66,11 +66,18 @@ async def _lock_package(session: AsyncSession, package_id: uuid.UUID) -> Package
 
 
 async def _lock_running_step(session: AsyncSession, step_id: uuid.UUID) -> PipelineStep | None:
-    """Khoá gói rồi bước; trả None nếu bước không còn RUNNING (vd bị dọn LOI vì heartbeat cũ)."""
-    package_id = await session.scalar(select(PipelineStep.package_id).where(PipelineStep.id == step_id))
-    if package_id is None:
+    """Khoá gói rồi bước; trả None nếu bước không còn RUNNING (vd bị dọn LOI vì heartbeat cũ).
+
+    Bước tài liệu KB (`package_id` null, DEC-074) không có gói để khoá: chỉ khoá dòng bước."""
+    row = (
+        await session.execute(
+            select(PipelineStep.id, PipelineStep.package_id).where(PipelineStep.id == step_id)
+        )
+    ).first()
+    if row is None:
         return None
-    await _lock_package(session, package_id)
+    if row.package_id is not None:
+        await _lock_package(session, row.package_id)
     step = await session.scalar(
         select(PipelineStep)
         .where(PipelineStep.id == step_id)
@@ -82,8 +89,10 @@ async def _lock_running_step(session: AsyncSession, step_id: uuid.UUID) -> Pipel
     return step
 
 
-async def finish_package_if_done(session: AsyncSession, package_id: uuid.UUID) -> bool:
+async def finish_package_if_done(session: AsyncSession, package_id: uuid.UUID | None) -> bool:
     """PROCESSING và không còn bước PENDING/RUNNING → EXPERT_REVIEW (hệ thống, audit). Gọi khi đã khoá gói."""
+    if package_id is None:  # bước KB
+        return False
     package = await _lock_package(session, package_id)
     if package.status is not PackageStatus.PROCESSING:
         return False
@@ -98,7 +107,7 @@ async def finish_package_if_done(session: AsyncSession, package_id: uuid.UUID) -
     return True
 
 
-async def _add_children(session: AsyncSession, package_id: uuid.UUID, children: list[NewStep]) -> None:
+async def _add_children(session: AsyncSession, package_id: uuid.UUID | None, children: list[NewStep]) -> None:
     for c in children:
         inserted = await session.scalar(
             pg_insert(PipelineStep)
@@ -202,7 +211,7 @@ async def settle_reaped(session: AsyncSession, steps: list[PipelineStep]) -> Non
     """Sau `queue.reap_stale`: mỗi gói có bước vừa thành LOI có thể đã hết bước mở."""
     for document_id in sorted({s.document_id for s in steps if s.document_id}, key=str):
         await settle_document(session, document_id)
-    for package_id in sorted({s.package_id for s in steps}, key=str):
+    for package_id in sorted({s.package_id for s in steps if s.package_id}, key=str):
         await finish_package_if_done(session, package_id)
 
 

@@ -74,9 +74,9 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET | `/exports/{id}/download` | như gói | Tải zip khi `READY`; chưa sẵn sàng → 409 `EXPORT_NOT_READY` |
 | GET/POST | `/criteria-sets` | GET: A, C; POST: A | GET: chỉ bộ mẫu `{items:[{id,name,source_set_id,item_count,created_at}]}`; POST `{name, source_set_id?}` → 201, có `source_set_id` thì nhân bản sâu bộ mẫu đó; audit `CRITERIA_SET_CREATED` |
 | GET/PUT | `/criteria-sets/{id}` | Bộ mẫu: A (C chỉ xem); bộ của gói: A, C(P) sửa khi DRAFT, L xem | GET `{id,name,is_template,source_set_id,package_id,locked_at,items[]}`; `items` **phẳng** (`id,form,code,parent_code,title,requirement,kind,params,requires_visual,mandatory`), thứ tự mảng = `sort_order`. PUT `{name?, items[]}` thay toàn bộ cây: dòng có `id` được cập nhật tại chỗ (id ổn định), dòng mới tạo, dòng vắng bị xoá; lỗi → 400 với khoá `items.N.trường` (mã trùng, cha không phải GROUP, vòng lặp, `params` sai, công thức sai/hằng số không có trong `requirement`). Bộ gói đã khoá hoặc gói rời DRAFT → 409 `INVALID_STATE` `details.guard="CRITERIA_LOCKED"`; audit `CRITERIA_SET_UPDATED` |
-| GET | `/kb/documents` | A, C, L | Danh sách |
-| POST | `/kb/documents` | A | multipart + `doc_key,title,kb_type,effective_date`; cùng `doc_key` → version+1, bản cũ SUPERSEDED |
-| GET | `/kb/documents/{id}` | A, C, L | Metadata + chunks + versions |
+| GET | `/kb/documents` | A, C, L | `{items}` bản ACTIVE (`?include_superseded=true` → mọi phiên bản), kèm `processing_status`, `page_count` |
+| POST | `/kb/documents` | A | multipart `file` + `doc_key` (≤ 100), `title` (≤ 500), `kb_type` `LAW|DECREE|CIRCULAR|INTERNAL`, `effective_date?`; cùng `doc_key` → version+1, bản cũ SUPERSEDED (DEC-074); kiểm file/giới hạn như upload tài liệu gói; tạo bước CONVERT; audit `KB_DOCUMENT_UPLOADED` |
+| GET | `/kb/documents/{id}` | A, C, L | Metadata + `chunks` (`text`, `page_start/end`, `meta{article,clause}`) + `versions`; không có → 404 |
 | GET | `/health` | công khai | `{db, worker}` — `db`: `ok`/`error` (503 khi `error`); `worker`: `ok`/`stale`/`unknown` theo `worker_heartbeats` trong 60 s gần nhất |
 
 ## Payload mẫu

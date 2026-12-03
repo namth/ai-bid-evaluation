@@ -65,9 +65,7 @@ async def convert(ctx: StepContext) -> list[NewStep] | ChildResolver:
         doc.status = DocumentStatus.PROCESSING
         original, package_id = doc.original_path, doc.package_id
         await s.commit()
-    if package_id is None:
-        raise StepError("Tài liệu không thuộc gói")
-    pdf_rel, pages = await ingest.convert(ctx.settings, original, package_id)
+    pdf_rel, pages = await ingest.convert(ctx.settings, original, package_id)  # None → thư mục kb/
     async with ctx.db.sessionmaker() as s:
         doc = await _document(s, ctx)
         doc.pdf_path, doc.page_count = pdf_rel, pages
@@ -182,6 +180,7 @@ async def ocr_page(ctx: StepContext) -> list[NewStep] | ChildResolver:
 async def embed_batch(ctx: StepContext) -> list[NewStep] | ChildResolver:
     start, end = ingest.parse_batch_key(ctx.step_key)
     async with ctx.db.sessionmaker() as s:
+        is_kb = ctx.package_id is None
         rows = (
             await s.execute(
                 select(Page.page_number, Page.text)
@@ -189,13 +188,22 @@ async def embed_batch(ctx: StepContext) -> list[NewStep] | ChildResolver:
                 .order_by(Page.page_number)
             )
         ).all()
-    pieces = [(n, c) for n, text in rows for c in ingest.chunk_text(text)]
+    # KB: chunk theo Điều/Khoản kèm meta (BR-12); hồ sơ thầu: theo câu
+    pieces: list[tuple[int, str, dict[str, str]]] = []
+    article = heading = ""
+    for n, text in rows:
+        if is_kb:
+            kb_chunks, article, heading = ingest.chunk_kb(text, article, heading)
+            pieces += [(n, c, meta) for c, meta in kb_chunks]
+        else:
+            pieces += [(n, c, {}) for c in ingest.chunk_text(text)]
+    scope = ChunkScope.KB if is_kb else ChunkScope.PACKAGE
     vectors: list[list[float]] = []
     if pieces:
         llm = make_llm(ctx)
         try:
             vectors = await llm.embed(
-                [c for _, c in pieces], ctx=CallContext(package_id=ctx.package_id, step_id=ctx.step_id)
+                [c for _, c, _ in pieces], ctx=CallContext(package_id=ctx.package_id, step_id=ctx.step_id)
             )
         finally:
             await llm.aclose()
@@ -205,24 +213,24 @@ async def embed_batch(ctx: StepContext) -> list[NewStep] | ChildResolver:
         await s.execute(
             delete(Chunk).where(
                 Chunk.document_id == ctx.document_id,
-                Chunk.scope == ChunkScope.PACKAGE,
+                Chunk.scope == scope,
                 Chunk.page_start.between(start, end),
             )
         )
         s.add_all(
             Chunk(
                 document_id=ctx.document_id,
-                scope=ChunkScope.PACKAGE,
+                scope=scope,
                 page_start=n,
                 page_end=n,
                 text=c,
                 embedding=v,
-                meta={},
+                meta=meta,
             )
-            for (n, c), v in zip(pieces, vectors, strict=True)
+            for (n, c, meta), v in zip(pieces, vectors, strict=True)
         )
         await s.commit()
-    return _plan_evaluations(ctx)
+    return [] if is_kb else _plan_evaluations(ctx)
 
 
 # ---- EVALUATE --------------------------------------------------------------------------------------
@@ -230,6 +238,8 @@ async def embed_batch(ctx: StepContext) -> list[NewStep] | ChildResolver:
 
 def _plan_evaluations(ctx: StepContext) -> ChildResolver:
     package_id, own_bidder = ctx.package_id, ctx.bidder_id
+    if package_id is None:  # bước KB không lập EVALUATE
+        raise StepError("Bước nhúng thiếu gói")
 
     async def plan(session: AsyncSession) -> list[NewStep]:
         """Sau khi khoá gói: nhà thầu đã xong mọi bước đọc (kèm HSMT) thì tạo EVALUATE từng tiêu chí."""
@@ -248,8 +258,8 @@ def _plan_evaluations(ctx: StepContext) -> ChildResolver:
 
 
 async def evaluate(ctx: StepContext) -> list[NewStep] | ChildResolver:
-    if ctx.bidder_id is None or ctx.criterion_id is None:
-        raise StepError("Bước EVALUATE thiếu nhà thầu hoặc tiêu chí")
+    if ctx.package_id is None or ctx.bidder_id is None or ctx.criterion_id is None:
+        raise StepError("Bước EVALUATE thiếu gói, nhà thầu hoặc tiêu chí")
     llm = make_llm(ctx)
     try:
         await evaluation.evaluate_criterion(

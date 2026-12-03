@@ -17,7 +17,7 @@ from pathlib import Path
 import pymupdf
 
 from app.core.config import Settings
-from app.services.documents import resolve
+from app.services.documents import KB_DIR, resolve
 from app.services.pipeline import StepError
 
 SCAN_TEXT_MIN_CHARS = 20  # docs/05: < 20 ký tự và trang có ảnh → trang scan
@@ -109,15 +109,15 @@ def count_pages(path: Path) -> int:
     return n
 
 
-async def convert(settings: Settings, original_rel: str, package_id: uuid.UUID) -> tuple[str, int]:
-    """Trả (đường dẫn PDF tương đối, số trang). PDF giữ nguyên; docx/xlsx → LibreOffice."""
+async def convert(settings: Settings, original_rel: str, package_id: uuid.UUID | None) -> tuple[str, int]:
+    """Trả (đường dẫn PDF tương đối, số trang). PDF giữ nguyên; docx/xlsx → LibreOffice; KB ở `kb/`."""
     src = resolve(settings.UPLOAD_DIR, original_rel)
     if not src.is_file():
         raise StepError("Không tìm thấy tệp đã tải lên")
     if src.suffix.lower() == ".pdf":
         pages = await asyncio.to_thread(count_pages, src)
         return original_rel, pages
-    rel = f"{package_id}/{uuid.uuid4().hex}.pdf"
+    rel = f"{package_id or KB_DIR}/{uuid.uuid4().hex}.pdf"
     dest = resolve(settings.UPLOAD_DIR, rel)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".conv-") as tmp:
@@ -201,3 +201,45 @@ def chunk_text(text: str, max_chars: int = CHUNK_MAX_CHARS, overlap: int = CHUNK
     if cur:
         chunks.append(cur)
     return chunks
+
+
+# ---- Chunk Kho tri thức theo Điều/Khoản (BR-12) ----------------------------------------------------
+
+_ARTICLE = re.compile(r"^\s*Điều\s+(\d+[a-zđ]?)\s*[.:]?", re.IGNORECASE)
+_CLAUSE = re.compile(r"^\s*(?:Khoản\s+(\d+)|(\d{1,3})\.)\s+", re.IGNORECASE)
+
+
+def chunk_kb(
+    text: str, article: str = "", heading: str = "", max_chars: int = CHUNK_MAX_CHARS
+) -> tuple[list[tuple[str, dict[str, str]]], str, str]:
+    """Cắt một trang văn bản pháp lý tại ranh giới "Điều N." / "Khoản N" / "N. ".
+
+    Mỗi chunk mang `meta = {article, clause}`; chunk của khoản được gắn dòng tiêu đề Điều để tra cứu có
+    ngữ cảnh. Đoạn dài hơn `max_chars` cắt tiếp theo câu (chồng `CHUNK_OVERLAP`). `article`/`heading`
+    truyền từ trang trước để Điều vắt trang vẫn đúng; trả kèm giá trị cuối cho trang sau.
+    """
+    segments: list[tuple[str, str, str, list[str]]] = []  # (article, heading, clause, lines)
+    clause = ""
+    lines: list[str] = []
+
+    def flush() -> None:
+        if any(x.strip() for x in lines):
+            segments.append((article, heading, clause, list(lines)))
+        lines.clear()
+
+    for line in text.splitlines():
+        if m := _ARTICLE.match(line):
+            flush()
+            article, heading, clause = m.group(1), line.strip(), ""
+        elif m := _CLAUSE.match(line):
+            flush()
+            clause = m.group(1) or m.group(2) or ""
+        lines.append(line)
+    flush()
+
+    out: list[tuple[str, dict[str, str]]] = []
+    for art, head, cl, seg in segments:
+        body = "\n".join(seg).strip()
+        prefix = f"{head}\n" if cl and head and not body.startswith(head) else ""
+        out += [(piece, {"article": art, "clause": cl}) for piece in chunk_text(prefix + body, max_chars)]
+    return out, article, heading

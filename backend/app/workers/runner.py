@@ -44,7 +44,7 @@ class StepContext:
     step_id: uuid.UUID
     step_type: StepType
     step_key: str
-    package_id: uuid.UUID
+    package_id: uuid.UUID | None  # null = bước tài liệu KB (DEC-074)
     document_id: uuid.UUID | None
     bidder_id: uuid.UUID | None
     criterion_id: uuid.UUID | None

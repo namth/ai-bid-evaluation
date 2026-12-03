@@ -117,16 +117,19 @@ def resolve(upload_dir: str, relative_path: str) -> Path:
     return path
 
 
+KB_DIR = "kb"  # tài liệu kho tri thức không thuộc gói (DEC-074)
+
+
 async def store_upload(
     source: AsyncReader,
     *,
     original_name: str | None,
-    package_id: uuid.UUID,
+    package_id: uuid.UUID | None,
     upload_dir: str,
     max_bytes: int,
     min_free_gb: int,
 ) -> StoredFile:
-    """Ghi, kiểm và đặt file vào `<UPLOAD_DIR>/<package_id>/<uuid>.<ext>`. Lỗi → không để lại file."""
+    """Ghi, kiểm và đặt file vào `<UPLOAD_DIR>/<package_id|kb>/<uuid>.<ext>`. Lỗi → không để lại file."""
     root = Path(upload_dir)
     ensure_disk_space(root, min_free_gb)
     name = clean_name(original_name)
@@ -150,7 +153,7 @@ async def store_upload(
             raise _unsupported("Tệp rỗng")
         file_type = await anyio.to_thread.run_sync(_detect, tmp, ext)
         ensure_disk_space(root, min_free_gb)
-        rel = f"{package_id}/{uuid.uuid4().hex}.{file_type.value}"
+        rel = f"{package_id or KB_DIR}/{uuid.uuid4().hex}.{file_type.value}"
         dest = root / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         os.replace(tmp, dest)

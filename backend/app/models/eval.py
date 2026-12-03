@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -105,6 +106,7 @@ class PipelineStep(UuidPk, Timestamps, Base):
     __tablename__ = "pipeline_steps"
     __table_args__ = (
         UniqueConstraint("step_type", "step_key"),
+        CheckConstraint("package_id IS NOT NULL OR document_id IS NOT NULL", name="package_or_document"),
         Index("ix_pipeline_steps_package_id_status", "package_id", "status"),
         Index(
             "ix_pipeline_steps_pending",
@@ -114,7 +116,8 @@ class PipelineStep(UuidPk, Timestamps, Base):
         ),
     )
 
-    package_id: Mapped[uuid.UUID] = mapped_column(
+    # null = bước của tài liệu Kho tri thức (DEC-074), không thuộc gói nào
+    package_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("packages.id", ondelete="CASCADE")
     )
     document_id: Mapped[uuid.UUID | None] = mapped_column(
