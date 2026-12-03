@@ -1,4 +1,4 @@
-"""Seed bộ tiêu chí mẫu "Hàng hóa CNTT — Mẫu 01, 02" (docs/15, TASK-012, TASK-022).
+"""Seed bộ tiêu chí mẫu "Hàng hóa CNTT — Mẫu 01, 02, 02B" (docs/15, TASK-012, TASK-022, TASK-024).
 
     docker compose exec api python -m app.scripts.seed_criteria
 
@@ -21,7 +21,7 @@ from app.schemas.criteria import CriterionIn, CriterionParams, FieldType, ParamF
 from app.services import audit
 from app.services.criteria import replace_items
 
-TEMPLATE_NAME = "Hàng hóa CNTT — Mẫu 01, 02"
+TEMPLATE_NAME = "Hàng hóa CNTT — Mẫu 01, 02, 02B"
 _F, _K = CriteriaForm.MAU_01, CriterionKind
 
 
@@ -49,6 +49,67 @@ def _contract_fields(n: int) -> list[ParamField]:
             key=f"hd{n}_gia_tri", label=f"Hợp đồng {n}: giá trị", type=FieldType.MONEY, required=n == 1
         ),
     ]
+
+
+def _row02b(
+    code: str, title: str, kind: CriterionKind, parent: str | None = None, **kw: object
+) -> CriterionIn:
+    return CriterionIn(form=CriteriaForm.MAU_02B, code=code, parent_code=parent, title=title, kind=kind, **kw)
+
+
+_PERSON_LABELS = {
+    "ho_ten": ("họ và tên", FieldType.TEXT),
+    "cccd": ("số CCCD/CMND", FieldType.TEXT),
+    "trinh_do": ("trình độ chuyên môn", FieldType.TEXT),
+    "chung_chi": ("chứng chỉ", FieldType.TEXT),
+    "so_nam_kn": ("số năm kinh nghiệm", FieldType.NUMBER),
+    "sdt": ("điện thoại", FieldType.TEXT),
+    "email": ("email", FieldType.TEXT),
+}
+_HISTORY_LABELS = {"thoi_gian": "thời gian", "don_vi": "đơn vị công tác", "vi_tri": "vị trí / công việc"}
+
+
+def _person_fields(n: int, history: int = 3) -> list[ParamField]:
+    """Một nhân sự đề xuất: khoá `ns<N>_…` và quá trình công tác `ns<N>_ct<M>_…` cho Excel Mẫu 02B (DEC-075)."""
+    out = [
+        ParamField(
+            key=f"ns{n}_{attr}",
+            label=f"Nhân sự {n}: {label}",
+            type=kind,
+            required=attr in ("ho_ten", "so_nam_kn"),
+        )
+        for attr, (label, kind) in _PERSON_LABELS.items()
+    ]
+    out += [
+        ParamField(
+            key=f"ns{n}_ct{m}_{attr}",
+            label=f"Nhân sự {n}, công tác {m}: {label}",
+            type=FieldType.TEXT,
+            required=False,
+        )
+        for m in range(1, history + 1)
+        for attr, label in _HISTORY_LABELS.items()
+    ]
+    return out
+
+
+def _position(code: str, title: str, requirement: str) -> CriterionIn:
+    return _row02b(
+        code,
+        title,
+        _K.QUANTITATIVE,
+        "1",
+        requirement=requirement
+        + " Trích họ tên, số CCCD, trình độ, chứng chỉ, số năm kinh nghiệm, liên hệ và quá trình công tác "
+        "của nhân sự đề xuất, mỗi giá trị kèm trích dẫn.",
+        params=CriterionParams(
+            fields=[
+                ParamField(key="so_nam_kn_yc", label="Số năm kinh nghiệm tối thiểu", type=FieldType.NUMBER),
+                *_person_fields(1),
+            ],
+            formula="ns1_so_nam_kn >= so_nam_kn_yc",
+        ),
+    )
 
 
 ITEMS: list[CriterionIn] = [
@@ -152,6 +213,22 @@ ITEMS += [
                 *_contract_fields(3),
             ],
         ),
+    ),
+]
+
+ITEMS += [
+    _row02b("1", "Nhân sự chủ chốt", _K.GROUP),
+    _position(
+        "1.1",
+        "Chủ nhiệm dự án",
+        "01 người; tốt nghiệp đại học chuyên ngành CNTT trở lên; số năm kinh nghiệm quản lý dự án CNTT "
+        "không ít hơn yêu cầu của E-HSMT; có chứng chỉ quản lý dự án (nếu E-HSMT yêu cầu).",
+    ),
+    _position(
+        "1.2",
+        "Kỹ sư triển khai, lắp đặt",
+        "01 người; tốt nghiệp đại học chuyên ngành CNTT/điện tử viễn thông; số năm kinh nghiệm không ít hơn "
+        "yêu cầu của E-HSMT; có chứng chỉ của hãng sản xuất thiết bị chào thầu (nếu E-HSMT yêu cầu).",
     ),
 ]
 

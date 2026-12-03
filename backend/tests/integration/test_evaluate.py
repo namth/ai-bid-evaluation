@@ -436,3 +436,89 @@ async def test_evaluate_chi_tao_khi_mọi_embed_xong_va_chay_het(seed: Seed) -> 
         status = await s.scalar(select(Package.status).where(Package.id == seed.pid))
     assert len(steps) == 4 and len(evals) == 4  # một EVALUATE mỗi tiêu chí, không trùng
     assert status is PackageStatus.EXPERT_REVIEW
+
+
+# ---- Mẫu 02B: PII hoàn nguyên (DEC-057, DEC-075) -------------------------------------------------
+
+
+async def test_mau02b_llm_chi_thay_token_cccd_excel_co_so_that(seed: Seed) -> None:
+    import re
+    from datetime import datetime
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from app.services.excel.load import load_report
+    from app.services.excel.mau02b import build_mau02b
+
+    cccd = "001090000123"  # dữ liệu sinh
+    page = f"Chủ nhiệm dự án: Nguyễn Văn Thử, số CCCD {cccd}, kinh nghiệm 7 năm."
+    async with seed.app.state.db.sessionmaker() as s:
+        await s.execute(
+            update(Page)
+            .where(Page.document_id == seed.docs["ehsdt"], Page.page_number == 2)
+            .values(text=page)
+        )
+        await s.execute(
+            update(Chunk)
+            .where(Chunk.document_id == seed.docs["ehsdt"], Chunk.page_start == 2)
+            .values(text=page)
+        )
+        set_id = await s.scalar(select(Package.criteria_set_id).where(Package.id == seed.pid))
+        c = Criterion(
+            set_id=set_id,
+            form=CriteriaForm.MAU_02B,
+            code="1",
+            title="Chủ nhiệm dự án",
+            requirement="01 người, có CCCD và kinh nghiệm",
+            kind=CriterionKind.QUALITATIVE,  # chỉ trích trường; định lượng cần phép tính phát lại
+            params={
+                "fields": [
+                    {"key": "ns1_ho_ten", "label": "Họ tên", "type": "text"},
+                    {"key": "ns1_cccd", "label": "CCCD", "type": "text"},
+                ]
+            },
+            sort_order=99,
+        )
+        s.add(c)
+        await s.commit()
+        seed.crit["P"] = c.id
+
+    def reply(body: dict[str, Any]) -> str:
+        sent = json.dumps(body, ensure_ascii=False)
+        token = re.search(r"\[CCCD_\d+\]", sent)
+        assert token and cccd not in sent  # INV-7: LLM chỉ thấy token
+        cite = {"file_id": "F2", "page_number": 2, "exact_quote": f"số CCCD {token.group(0)}"}
+        name_cite = {"file_id": "F2", "page_number": 2, "exact_quote": "Nguyễn Văn Thử"}
+        return json.dumps(
+            {
+                "result": "DAT",
+                "reason": "Có nhân sự đề xuất",
+                "extracted_fields": [
+                    {
+                        "key": "ns1_ho_ten",
+                        "value": "Nguyễn Văn Thử",
+                        "type": "text",
+                        "citations": [name_cite],
+                    },
+                    {"key": "ns1_cccd", "value": token.group(0), "type": "text", "citations": [cite]},
+                ],
+                "citations": [cite],
+                "calculation_steps": [],
+                "legal_refs": [],
+            },
+            ensure_ascii=False,
+        )
+
+    seed.fake.chat_script = [reply]
+    assert await seed.run("P") == AiResult.DAT, (await seed.ev("P")).uncertain_reasons
+    ev = await seed.ev("P")
+    assert ev.extracted_fields["ns1_cccd"]["value"] == cccd
+    assert cccd not in seed.fake.sent_text()
+
+    async with seed.app.state.db.sessionmaker() as s:
+        report = await load_report(s, seed.pid, datetime(2026, 3, 5))
+    bidder = report.bidders[0]
+    assert [r.code for r in bidder.rows02b] == ["1"]
+    ws = load_workbook(BytesIO(build_mau02b(report, bidder))).active
+    assert cccd in [c.value for row in ws.iter_rows() for c in row]

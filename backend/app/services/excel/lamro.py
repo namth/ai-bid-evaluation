@@ -36,7 +36,7 @@ def clarification_rows(bidder: BidderReport) -> list[tuple[str, Row]]:
 
 
 def _by_form(bidder: BidderReport) -> list[tuple[str, tuple[Row, ...]]]:
-    return [("Mẫu 01", bidder.rows)]  # Mẫu 02/02B thêm ở TASK-022/024
+    return [("Mẫu 01", bidder.rows), ("Mẫu 02", bidder.rows02), ("Mẫu 02B", bidder.rows02b)]
 
 
 def has_clarifications(bidder: BidderReport) -> bool:

@@ -51,13 +51,14 @@ async def load_report(session: AsyncSession, package_id: uuid.UUID, now: datetim
             await session.scalars(
                 select(Criterion).where(
                     Criterion.set_id == package.criteria_set_id,
-                    Criterion.form.in_([CriteriaForm.MAU_01, CriteriaForm.MAU_02]),
+                    Criterion.form.in_(list(CriteriaForm)),
                 )
             )
         )
     )
     ordered = _ordered([c for c in criteria if c.form is CriteriaForm.MAU_01])
     ordered02 = _ordered([c for c in criteria if c.form is CriteriaForm.MAU_02])
+    ordered02b = _ordered([c for c in criteria if c.form is CriteriaForm.MAU_02B])
     by_id = {c.id: c for c in criteria}
     bidders = list(
         await session.scalars(
@@ -121,6 +122,7 @@ async def load_report(session: AsyncSession, package_id: uuid.UUID, now: datetim
             tax_code=b.tax_code,
             rows=build_rows(b, ordered),
             rows02=build_rows(b, ordered02),
+            rows02b=build_rows(b, ordered02b),
         )
         for b in bidders
     ]
