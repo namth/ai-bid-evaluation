@@ -1,0 +1,37 @@
+{
+  "_ghi_chu": "Dữ liệu giả hoàn toàn (DEC-047) — tên nhà thầu, số liệu đều bịa để chạy thử make eval.",
+  "items": [
+    {"bidder": "Công ty Giả Alpha", "form": "MAU_01", "code": "1.1", "ai_result": "DAT", "citations_verified": [true],
+     "fields": {"gia_du_thau": {"value": "1.250.000.000", "verified": true}}},
+    {"bidder": "Công ty Giả Alpha", "form": "MAU_01", "code": "1.2", "ai_result": "DAT", "citations_verified": [true]},
+    {"bidder": "Công ty Giả Alpha", "form": "MAU_01", "code": "1.3", "ai_result": "CAN_LAM_RO", "citations_verified": []},
+    {"bidder": "Công ty Giả Alpha", "form": "MAU_02", "code": "2.1", "ai_result": "DAT", "citations_verified": [true, true],
+     "fields": {"so_hop_dong": {"value": "2", "verified": true}}},
+    {"bidder": "Công ty Giả Beta", "form": "MAU_01", "code": "1.1", "ai_result": "DAT", "citations_verified": [true],
+     "fields": {"gia_du_thau": {"value": "980 triệu", "verified": true},
+                "bao_lanh_so": {"value": "BL-0001", "verified": false}}},
+    {"bidder": "Công ty Giả Beta", "form": "MAU_01", "code": "1.2", "ai_result": "KHONG_DAT", "citations_verified": [true]},
+    {"bidder": "Công ty Giả Beta", "form": "MAU_01", "code": "1.3", "ai_result": "DAT", "citations_verified": [true]},
+    {"bidder": "Công ty Giả Beta", "form": "MAU_02", "code": "2.1", "ai_result": "KHONG_DAT", "citations_verified": [true]}
+  ],
+  "labels": {
+    "bidders": {
+      "Công ty Giả Alpha": {
+        "MAU_01": {
+          "1.1": {"result": "DAT", "fields": {"gia_du_thau": "1250000000"}},
+          "1.2": {"result": "DAT"},
+          "1.3": {"result": "DAT"}
+        },
+        "MAU_02": {"2.1": {"result": "DAT", "fields": {"so_hop_dong": "2"}}}
+      },
+      "Công ty Giả Beta": {
+        "MAU_01": {
+          "1.1": {"result": "DAT", "fields": {"gia_du_thau": "980.000.000", "bao_lanh_so": null}},
+          "1.2": {"result": "KHONG_DAT"},
+          "1.3": {"result": "KHONG_DAT"}
+        },
+        "MAU_02": {"2.1": {"result": "KHONG_DAT"}}
+      }
+    }
+  }
+}

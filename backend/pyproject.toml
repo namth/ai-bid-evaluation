@@ -1,0 +1,76 @@
+[project]
+license = "AGPL-3.0-or-later"
+name = "dauthau-backend"
+version = "0.1.0"
+description = "Hệ thống đánh giá E-HSDT nội bộ bằng AI — backend"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "sqlalchemy[asyncio]>=2.0.30,<2.1",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+    "pgvector>=0.3",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.9",
+    "openai>=1.50,<3",
+    "python-multipart>=0.0.9",
+    "pymupdf>=1.24,<2",
+    "pdfplumber>=0.11",
+    "openpyxl>=3.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "pyyaml>=6",
+    "types-openpyxl>=3.1.5.20261122",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # chuỗi/chú thích tiếng Việt có ký tự giống ASCII
+]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # mật khẩu/khoá giả trong test (gitleaks vẫn quét)
+"tests/integration/**" = ["S101", "S105", "S106", "E501"]  # câu SQL test để nguyên một dòng cho dễ đọc
+"alembic/versions/**" = ["E501"]  # file sinh tự động
+"app/scripts/seed_criteria.py" = ["E501"]  # văn bản yêu cầu tiêu chí để nguyên một dòng
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["app", "eval"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*", "pymupdf", "pymupdf.*", "pdfplumber", "pdfplumber.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.services.ingest"]
+disallow_untyped_calls = false  # PyMuPDF không có type stubs
