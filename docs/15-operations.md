@@ -7,6 +7,7 @@
 | test | máy lập trình / CI | `deploy/docker-compose.test.yml` | Postgres `localhost:55432`, LLM fake |
 | chạy thử (chưa có frontend) | VPS bất kỳ | `deploy/docker-compose.yml` + `deploy/docker-compose.nocaddy.yml`, chỉ `up postgres api worker` | Không Caddy; API ở `127.0.0.1:8000`, xem qua `ssh -L 8000:localhost:8000`; `APP_ENV=development` để có `/api/v1/docs`; `.env` vẫn cần `DOMAIN`/`ACME_EMAIL` giả vì compose kiểm cả service caddy |
 | production | VPS 4GB (DEC-004) | `deploy/docker-compose.yml` | Caddy HTTPS (DEC-032) |
+| production sau Cloudflare Tunnel | VPS không mở 80/443 | `deploy/docker-compose.yml` + `deploy/docker-compose.tunnel.yml` | DEC-079: cloudflared trên máy chủ trỏ `http://localhost:8000`; Caddy chỉ nghe `127.0.0.1:8000`; `APP_ENV=production`, `CORS_ORIGINS=` rỗng |
 
 ## Triển khai lần đầu
 1. VPS Ubuntu LTS, cài Docker + compose plugin; firewall chỉ mở 22, 80, 443; bật swap 2GB (đệm khi LibreOffice convert).
@@ -18,6 +19,9 @@
 6. `docker compose exec api python -m app.scripts.bootstrap_admin` (đọc `BOOTSTRAP_ADMIN_*`, chạy một lần, sau đó xóa biến khỏi `.env`).
    Tuỳ chọn: `docker compose exec api python -m app.scripts.seed_criteria` tạo bộ mẫu "Hàng hóa CNTT — Mẫu 01, 02, 02B" (chạy lại an toàn; Admin rà nội dung trước khi dùng thật).
 7. Kiểm tra `https://<DOMAIN>/api/v1/health`.
+
+### Biến thể Cloudflare Tunnel (DEC-079)
+Bỏ bước 2 (DNS do Cloudflare quản lý qua tunnel) và không cần mở 80/443. Cài cloudflared trên máy chủ (gói Debian/Ubuntu, chạy dịch vụ systemd), public hostname `DOMAIN` → `http://localhost:8000`. Mọi lệnh compose thêm `-f deploy/docker-compose.tunnel.yml`; kiểm tra tại máy chủ `curl -H "Host: <DOMAIN>" localhost:8000/api/v1/health`, rồi `https://<DOMAIN>`. Đổi từ chế độ chạy thử (`nocaddy`) sang: `down` các service cũ (giữ volume), sửa `.env` (`APP_ENV=production`, `CORS_ORIGINS=`), `up -d --build`.
 
 ## Cập nhật phiên bản
 `git pull` → `docker compose build` → `docker compose run --rm api alembic upgrade head` → `docker compose up -d`. Migration phá vỡ tương thích phải ghi ở Nhật ký phát hành kèm bước tay.
@@ -64,7 +68,7 @@ Xem docs/08 mục "Chuyển GĐ2". Không cần embed lại KB nếu vẫn bge-m
 ## Nhật ký phát hành
 | Ngày | Phiên bản | Nội dung | Bước tay |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-29 | GĐ1 + frontend | SPA SCR-01…11 (DEC-078), chạy công khai qua Cloudflare Tunnel (DEC-079) | Chuyển từ `nocaddy` sang lớp phủ tunnel; `APP_ENV=production` |
 
 ## Sự cố thường gặp
 | Triệu chứng | Nguyên nhân | Xử lý |

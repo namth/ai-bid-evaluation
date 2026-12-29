@@ -1,0 +1,4751 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "dauthau API",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/v1/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/refresh": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_api_v1_auth_refresh_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "description": "Thu hồi refresh hiện tại và xoá cookie. Không đòi access còn hạn để luôn đăng xuất được.",
+    "operationId": "logout_api_v1_auth_logout_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/users": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "List Users",
+    "operationId": "list_users_api_v1_users_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserList"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Create User",
+    "operationId": "create_user_api_v1_users_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/users/{user_id}": {
+   "patch": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Update User",
+    "operationId": "update_user_api_v1_users__user_id__patch",
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/audit-logs": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "List Audit Logs",
+    "operationId": "list_audit_logs_api_v1_audit_logs_get",
+    "parameters": [
+     {
+      "name": "actor_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Actor Id"
+      }
+     },
+     {
+      "name": "entity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 50
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditLogList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages": {
+   "get": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "List Packages",
+    "operationId": "list_packages_api_v1_packages_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PackageStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Create Package",
+    "operationId": "create_package_api_v1_packages_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PackageCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}": {
+   "get": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Get Package",
+    "operationId": "get_package_api_v1_packages__package_id__get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Update Package",
+    "operationId": "update_package_api_v1_packages__package_id__patch",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PackageUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/assignments": {
+   "put": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Put Assignments",
+    "operationId": "put_assignments_api_v1_packages__package_id__assignments_put",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssignmentsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssignmentsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/bidders": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Create Bidder",
+    "operationId": "create_bidder_api_v1_packages__package_id__bidders_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BidderCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BidderOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/bidders/{bidder_id}": {
+   "patch": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Update Bidder",
+    "operationId": "update_bidder_api_v1_packages__package_id__bidders__bidder_id__patch",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BidderUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BidderOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Delete Bidder",
+    "operationId": "delete_bidder_api_v1_packages__package_id__bidders__bidder_id__delete",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/start": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Start Package",
+    "operationId": "start_package_api_v1_packages__package_id__start_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/submit": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Submit Package",
+    "operationId": "submit_package_api_v1_packages__package_id__submit_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/approve": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Approve Package",
+    "operationId": "approve_package_api_v1_packages__package_id__approve_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/return": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Return Package",
+    "operationId": "return_package_api_v1_packages__package_id__return_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReturnIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/steps": {
+   "get": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "List Steps",
+    "operationId": "list_steps_api_v1_packages__package_id__steps_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StepList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/steps/{step_id}/retry": {
+   "post": {
+    "tags": [
+     "packages"
+    ],
+    "summary": "Retry Step",
+    "operationId": "retry_step_api_v1_packages__package_id__steps__step_id__retry_post",
+    "parameters": [
+     {
+      "name": "step_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Step Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StepOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/criteria-sets": {
+   "get": {
+    "tags": [
+     "criteria-sets"
+    ],
+    "summary": "List Templates",
+    "operationId": "list_templates_api_v1_criteria_sets_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CriteriaSetList"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "criteria-sets"
+    ],
+    "summary": "Create Template",
+    "operationId": "create_template_api_v1_criteria_sets_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CriteriaSetCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CriteriaSetOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/criteria-sets/{set_id}": {
+   "get": {
+    "tags": [
+     "criteria-sets"
+    ],
+    "summary": "Get Criteria Set",
+    "operationId": "get_criteria_set_api_v1_criteria_sets__set_id__get",
+    "parameters": [
+     {
+      "name": "set_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Set Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CriteriaSetOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "criteria-sets"
+    ],
+    "summary": "Put Criteria Set",
+    "operationId": "put_criteria_set_api_v1_criteria_sets__set_id__put",
+    "parameters": [
+     {
+      "name": "set_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Set Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CriteriaSetUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CriteriaSetOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/documents": {
+   "post": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Upload Document",
+    "operationId": "upload_document_api_v1_packages__package_id__documents_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_document_api_v1_packages__package_id__documents_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "List Documents",
+    "operationId": "list_documents_api_v1_packages__package_id__documents_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{document_id}": {
+   "delete": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Delete Document",
+    "operationId": "delete_document_api_v1_documents__document_id__delete",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{document_id}/pdf": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Get Pdf",
+    "description": "Stream PDF (Starlette `FileResponse` hỗ trợ `Range`). Tài liệu chưa chuyển PDF → 404.",
+    "operationId": "get_pdf_api_v1_documents__document_id__pdf_get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{document_id}/pages/{page_number}": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Get Page",
+    "operationId": "get_page_api_v1_documents__document_id__pages__page_number__get",
+    "parameters": [
+     {
+      "name": "page_number",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Page Number"
+      }
+     },
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/bidders/{bidder_id}/evaluations": {
+   "get": {
+    "tags": [
+     "evaluations"
+    ],
+    "summary": "List Evaluations",
+    "operationId": "list_evaluations_api_v1_packages__package_id__bidders__bidder_id__evaluations_get",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     },
+     {
+      "name": "form",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/CriteriaForm"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Form"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvaluationList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/evaluations/{evaluation_id}/expert": {
+   "put": {
+    "tags": [
+     "evaluations"
+    ],
+    "summary": "Set Expert Result",
+    "operationId": "set_expert_result_api_v1_evaluations__evaluation_id__expert_put",
+    "parameters": [
+     {
+      "name": "evaluation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Evaluation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExpertIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvaluationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/bidders/{bidder_id}/reevaluate": {
+   "post": {
+    "tags": [
+     "evaluations"
+    ],
+    "summary": "Reevaluate",
+    "description": "Đánh giá lại một số tiêu chí sau khi có tài liệu làm rõ (BR-19, TC-42).",
+    "operationId": "reevaluate_api_v1_packages__package_id__bidders__bidder_id__reevaluate_post",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReevaluateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReevaluateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/exports": {
+   "post": {
+    "tags": [
+     "exports"
+    ],
+    "summary": "Create Export",
+    "operationId": "create_export_api_v1_packages__package_id__exports_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/exports/{export_id}": {
+   "get": {
+    "tags": [
+     "exports"
+    ],
+    "summary": "Get Export",
+    "operationId": "get_export_api_v1_exports__export_id__get",
+    "parameters": [
+     {
+      "name": "export_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Export Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/exports/{export_id}/download": {
+   "get": {
+    "tags": [
+     "exports"
+    ],
+    "summary": "Download Export",
+    "operationId": "download_export_api_v1_exports__export_id__download_get",
+    "parameters": [
+     {
+      "name": "export_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Export Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kb/documents": {
+   "get": {
+    "tags": [
+     "kb"
+    ],
+    "summary": "List Kb Documents",
+    "operationId": "list_kb_documents_api_v1_kb_documents_get",
+    "parameters": [
+     {
+      "name": "include_superseded",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Include Superseded"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KbDocumentList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "kb"
+    ],
+    "summary": "Upload Kb Document",
+    "operationId": "upload_kb_document_api_v1_kb_documents_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_kb_document_api_v1_kb_documents_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KbDocumentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kb/documents/{kb_id}": {
+   "get": {
+    "tags": [
+     "kb"
+    ],
+    "summary": "Get Kb Document",
+    "operationId": "get_kb_document_api_v1_kb_documents__kb_id__get",
+    "parameters": [
+     {
+      "name": "kb_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Kb Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KbDocumentDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/summary": {
+   "get": {
+    "tags": [
+     "summary"
+    ],
+    "summary": "Get Summary",
+    "operationId": "get_summary_api_v1_packages__package_id__summary_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SummaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/packages/{package_id}/llm-usage": {
+   "get": {
+    "tags": [
+     "summary"
+    ],
+    "summary": "Get Llm Usage",
+    "operationId": "get_llm_usage_api_v1_packages__package_id__llm_usage_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LlmUsageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AiResult": {
+    "type": "string",
+    "enum": [
+     "DAT",
+     "KHONG_DAT",
+     "CAN_LAM_RO",
+     "PENDING"
+    ],
+    "title": "AiResult"
+   },
+   "AssignmentsIn": {
+    "properties": {
+     "user_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "User Ids"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "user_ids"
+    ],
+    "title": "AssignmentsIn"
+   },
+   "AssignmentsOut": {
+    "properties": {
+     "user_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "User Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_ids"
+    ],
+    "title": "AssignmentsOut"
+   },
+   "AuditLogList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AuditLogOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "AuditLogList"
+   },
+   "AuditLogOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "actor_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor Id"
+     },
+     "actor_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor Email"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "entity": {
+      "type": "string",
+      "title": "Entity"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "after": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "After"
+     },
+     "ip": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ip"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "actor_id",
+     "action",
+     "entity",
+     "entity_id",
+     "before",
+     "after",
+     "ip",
+     "created_at"
+    ],
+    "title": "AuditLogOut"
+   },
+   "BidderCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Name"
+     },
+     "tax_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Code"
+     },
+     "bid_price_vnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bid Price Vnd"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "BidderCreate"
+   },
+   "BidderOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "tax_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Code"
+     },
+     "bid_price_vnd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bid Price Vnd"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "tax_code",
+     "bid_price_vnd",
+     "created_at"
+    ],
+    "title": "BidderOut"
+   },
+   "BidderSummaryOut": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "tax_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Code"
+     },
+     "bid_price_vnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bid Price Vnd"
+     },
+     "conclusions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Conclusions"
+     },
+     "fail_count": {
+      "type": "integer",
+      "title": "Fail Count"
+     },
+     "unclear_count": {
+      "type": "integer",
+      "title": "Unclear Count"
+     },
+     "responsive": {
+      "type": "boolean",
+      "title": "Responsive"
+     },
+     "price_rank": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Rank"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "name",
+     "tax_code",
+     "bid_price_vnd",
+     "conclusions",
+     "fail_count",
+     "unclear_count",
+     "responsive",
+     "price_rank"
+    ],
+    "title": "BidderSummaryOut"
+   },
+   "BidderUpdate": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "tax_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Code"
+     },
+     "bid_price_vnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bid Price Vnd"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "BidderUpdate",
+    "description": "PATCH: chỉ trường được gửi mới đổi (kể cả đặt về null)."
+   },
+   "Body_upload_document_api_v1_packages__package_id__documents_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DocumentKind"
+     },
+     "bidder_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidder Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "kind"
+    ],
+    "title": "Body_upload_document_api_v1_packages__package_id__documents_post"
+   },
+   "Body_upload_kb_document_api_v1_kb_documents_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "doc_key": {
+      "type": "string",
+      "title": "Doc Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "kb_type": {
+      "$ref": "#/components/schemas/KbType"
+     },
+     "effective_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "doc_key",
+     "title",
+     "kb_type"
+    ],
+    "title": "Body_upload_kb_document_api_v1_kb_documents_post"
+   },
+   "CitationOut": {
+    "properties": {
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "file_name": {
+      "type": "string",
+      "title": "File Name"
+     },
+     "page_number": {
+      "type": "integer",
+      "title": "Page Number"
+     },
+     "exact_quote": {
+      "type": "string",
+      "title": "Exact Quote"
+     },
+     "quote_verified": {
+      "type": "boolean",
+      "title": "Quote Verified"
+     },
+     "field_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Path"
+     },
+     "text_source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TextSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_id",
+     "file_name",
+     "page_number",
+     "exact_quote",
+     "quote_verified",
+     "field_path",
+     "text_source"
+    ],
+    "title": "CitationOut"
+   },
+   "CriteriaForm": {
+    "type": "string",
+    "enum": [
+     "MAU_01",
+     "MAU_02",
+     "MAU_02B"
+    ],
+    "title": "CriteriaForm"
+   },
+   "CriteriaSetBrief": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "source_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Set Id"
+     },
+     "item_count": {
+      "type": "integer",
+      "title": "Item Count"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "source_set_id",
+     "item_count",
+     "created_at"
+    ],
+    "title": "CriteriaSetBrief"
+   },
+   "CriteriaSetCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 255,
+      "title": "Name"
+     },
+     "source_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Set Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "CriteriaSetCreate",
+    "description": "Tạo bộ mẫu mới; có `source_set_id` thì nhân bản sâu từ bộ mẫu đó."
+   },
+   "CriteriaSetList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CriteriaSetBrief"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "CriteriaSetList"
+   },
+   "CriteriaSetOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "is_template": {
+      "type": "boolean",
+      "title": "Is Template"
+     },
+     "source_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Set Id"
+     },
+     "package_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Package Id"
+     },
+     "locked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locked At"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CriterionOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "is_template",
+     "source_set_id",
+     "package_id",
+     "locked_at",
+     "items"
+    ],
+    "title": "CriteriaSetOut"
+   },
+   "CriteriaSetUpdate": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CriterionIn"
+      },
+      "type": "array",
+      "maxItems": 2000,
+      "title": "Items"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "CriteriaSetUpdate",
+    "description": "PUT thay toàn bộ cây; `name` không gửi thì giữ nguyên."
+   },
+   "CriterionBrief": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "form": {
+      "$ref": "#/components/schemas/CriteriaForm"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "requirement": {
+      "type": "string",
+      "title": "Requirement"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/CriterionKind"
+     },
+     "requires_visual": {
+      "type": "boolean",
+      "title": "Requires Visual"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "form",
+     "code",
+     "title",
+     "requirement",
+     "kind",
+     "requires_visual"
+    ],
+    "title": "CriterionBrief"
+   },
+   "CriterionIn": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "form": {
+      "$ref": "#/components/schemas/CriteriaForm"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^\\s*\\d+(\\.\\d+)*\\s*$",
+      "title": "Code"
+     },
+     "parent_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Code"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Title"
+     },
+     "requirement": {
+      "type": "string",
+      "maxLength": 10000,
+      "title": "Requirement",
+      "default": ""
+     },
+     "kind": {
+      "$ref": "#/components/schemas/CriterionKind"
+     },
+     "params": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CriterionParams"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "requires_visual": {
+      "type": "boolean",
+      "title": "Requires Visual",
+      "default": false
+     },
+     "mandatory": {
+      "type": "boolean",
+      "title": "Mandatory",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "form",
+     "code",
+     "title",
+     "kind"
+    ],
+    "title": "CriterionIn",
+    "description": "Một dòng tiêu chí. `id` có → giữ nguyên bản ghi (khoá ngoại ổn định); không có → tạo mới."
+   },
+   "CriterionKind": {
+    "type": "string",
+    "enum": [
+     "QUALITATIVE",
+     "QUANTITATIVE",
+     "GROUP"
+    ],
+    "title": "CriterionKind"
+   },
+   "CriterionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "form": {
+      "$ref": "#/components/schemas/CriteriaForm"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "parent_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "requirement": {
+      "type": "string",
+      "title": "Requirement"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/CriterionKind"
+     },
+     "params": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CriterionParams"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "requires_visual": {
+      "type": "boolean",
+      "title": "Requires Visual"
+     },
+     "mandatory": {
+      "type": "boolean",
+      "title": "Mandatory"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "form",
+     "code",
+     "parent_code",
+     "title",
+     "requirement",
+     "kind",
+     "params",
+     "requires_visual",
+     "mandatory"
+    ],
+    "title": "CriterionOut"
+   },
+   "CriterionParams": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/ParamField"
+      },
+      "type": "array",
+      "maxItems": 30,
+      "title": "Fields",
+      "default": []
+     },
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "CriterionParams"
+   },
+   "DocumentKind": {
+    "type": "string",
+    "enum": [
+     "HSMT",
+     "EHSDT",
+     "EHSDT_CLARIFICATION",
+     "KB"
+    ],
+    "title": "DocumentKind"
+   },
+   "DocumentList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "DocumentList"
+   },
+   "DocumentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DocumentKind"
+     },
+     "package_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Package Id"
+     },
+     "bidder_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidder Id"
+     },
+     "clarification_round": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clarification Round"
+     },
+     "original_name": {
+      "type": "string",
+      "title": "Original Name"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "page_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Count"
+     },
+     "status": {
+      "$ref": "#/components/schemas/DocumentStatus"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "package_id",
+     "bidder_id",
+     "clarification_round",
+     "original_name",
+     "size_bytes",
+     "sha256",
+     "page_count",
+     "status",
+     "created_at"
+    ],
+    "title": "DocumentOut"
+   },
+   "DocumentStatus": {
+    "type": "string",
+    "enum": [
+     "UPLOADED",
+     "PROCESSING",
+     "READY",
+     "FAILED"
+    ],
+    "title": "DocumentStatus"
+   },
+   "EvaluationList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EvaluationOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "EvaluationList"
+   },
+   "EvaluationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "criterion": {
+      "$ref": "#/components/schemas/CriterionBrief"
+     },
+     "ai_result": {
+      "$ref": "#/components/schemas/AiResult"
+     },
+     "ai_reason": {
+      "type": "string",
+      "title": "Ai Reason"
+     },
+     "uncertain_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Uncertain Reasons"
+     },
+     "extracted_fields": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Extracted Fields"
+     },
+     "calculation_steps": {
+      "items": {},
+      "type": "array",
+      "title": "Calculation Steps"
+     },
+     "legal_refs": {
+      "items": {},
+      "type": "array",
+      "title": "Legal Refs"
+     },
+     "replay_ok": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replay Ok"
+     },
+     "ai_changed": {
+      "type": "boolean",
+      "title": "Ai Changed"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/CitationOut"
+      },
+      "type": "array",
+      "title": "Citations"
+     },
+     "tool_calls": {
+      "items": {
+       "$ref": "#/components/schemas/ToolCallOut"
+      },
+      "type": "array",
+      "title": "Tool Calls"
+     },
+     "expert_result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExpertResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expert_comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expert Comment"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "criterion",
+     "ai_result",
+     "ai_reason",
+     "uncertain_reasons",
+     "extracted_fields",
+     "calculation_steps",
+     "legal_refs",
+     "replay_ok",
+     "ai_changed",
+     "citations",
+     "tool_calls",
+     "expert_result",
+     "expert_comment",
+     "reviewed_by",
+     "reviewed_at"
+    ],
+    "title": "EvaluationOut"
+   },
+   "ExpertIn": {
+    "properties": {
+     "expert_result": {
+      "$ref": "#/components/schemas/ExpertResult"
+     },
+     "expert_comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expert Comment"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "expert_result"
+    ],
+    "title": "ExpertIn"
+   },
+   "ExpertResult": {
+    "type": "string",
+    "enum": [
+     "DAT",
+     "KHONG_DAT"
+    ],
+    "title": "ExpertResult"
+   },
+   "ExportOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "package_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Package Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ExportStatus"
+     },
+     "is_draft": {
+      "type": "boolean",
+      "title": "Is Draft"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "package_id",
+     "status",
+     "is_draft",
+     "created_at"
+    ],
+    "title": "ExportOut"
+   },
+   "ExportStatus": {
+    "type": "string",
+    "enum": [
+     "PROCESSING",
+     "READY",
+     "FAILED"
+    ],
+    "title": "ExportStatus"
+   },
+   "FieldType": {
+    "type": "string",
+    "enum": [
+     "money",
+     "number",
+     "percent",
+     "date",
+     "text",
+     "bool"
+    ],
+    "title": "FieldType"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthOut": {
+    "properties": {
+     "db": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ],
+      "title": "Db"
+     },
+     "worker": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "stale",
+       "unknown"
+      ],
+      "title": "Worker"
+     }
+    },
+    "type": "object",
+    "required": [
+     "db",
+     "worker"
+    ],
+    "title": "HealthOut"
+   },
+   "KbChunkOut": {
+    "properties": {
+     "page_start": {
+      "type": "integer",
+      "title": "Page Start"
+     },
+     "page_end": {
+      "type": "integer",
+      "title": "Page End"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "meta": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Meta"
+     }
+    },
+    "type": "object",
+    "required": [
+     "page_start",
+     "page_end",
+     "text",
+     "meta"
+    ],
+    "title": "KbChunkOut"
+   },
+   "KbDocumentDetail": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "doc_key": {
+      "type": "string",
+      "title": "Doc Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "kb_type": {
+      "$ref": "#/components/schemas/KbType"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "effective_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective Date"
+     },
+     "status": {
+      "$ref": "#/components/schemas/KbStatus"
+     },
+     "original_name": {
+      "type": "string",
+      "title": "Original Name"
+     },
+     "page_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Count"
+     },
+     "processing_status": {
+      "$ref": "#/components/schemas/DocumentStatus"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "chunks": {
+      "items": {
+       "$ref": "#/components/schemas/KbChunkOut"
+      },
+      "type": "array",
+      "title": "Chunks"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/KbVersionOut"
+      },
+      "type": "array",
+      "title": "Versions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "document_id",
+     "doc_key",
+     "title",
+     "kb_type",
+     "version",
+     "effective_date",
+     "status",
+     "original_name",
+     "page_count",
+     "processing_status",
+     "created_at",
+     "chunks",
+     "versions"
+    ],
+    "title": "KbDocumentDetail"
+   },
+   "KbDocumentList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/KbDocumentOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "KbDocumentList"
+   },
+   "KbDocumentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "doc_key": {
+      "type": "string",
+      "title": "Doc Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "kb_type": {
+      "$ref": "#/components/schemas/KbType"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "effective_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective Date"
+     },
+     "status": {
+      "$ref": "#/components/schemas/KbStatus"
+     },
+     "original_name": {
+      "type": "string",
+      "title": "Original Name"
+     },
+     "page_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Count"
+     },
+     "processing_status": {
+      "$ref": "#/components/schemas/DocumentStatus"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "document_id",
+     "doc_key",
+     "title",
+     "kb_type",
+     "version",
+     "effective_date",
+     "status",
+     "original_name",
+     "page_count",
+     "processing_status",
+     "created_at"
+    ],
+    "title": "KbDocumentOut"
+   },
+   "KbStatus": {
+    "type": "string",
+    "enum": [
+     "ACTIVE",
+     "SUPERSEDED"
+    ],
+    "title": "KbStatus"
+   },
+   "KbType": {
+    "type": "string",
+    "enum": [
+     "LAW",
+     "DECREE",
+     "CIRCULAR",
+     "INTERNAL"
+    ],
+    "title": "KbType"
+   },
+   "KbVersionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "status": {
+      "$ref": "#/components/schemas/KbStatus"
+     },
+     "effective_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective Date"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "status",
+     "effective_date",
+     "created_at"
+    ],
+    "title": "KbVersionOut"
+   },
+   "LlmUsageOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LlmUsageRow"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total_calls": {
+      "type": "integer",
+      "title": "Total Calls"
+     },
+     "total_prompt_tokens": {
+      "type": "integer",
+      "title": "Total Prompt Tokens"
+     },
+     "total_completion_tokens": {
+      "type": "integer",
+      "title": "Total Completion Tokens"
+     },
+     "total_cost_usd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Cost Usd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total_calls",
+     "total_prompt_tokens",
+     "total_completion_tokens",
+     "total_cost_usd"
+    ],
+    "title": "LlmUsageOut"
+   },
+   "LlmUsageRow": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "step_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step Type"
+     },
+     "calls": {
+      "type": "integer",
+      "title": "Calls"
+     },
+     "failed_calls": {
+      "type": "integer",
+      "title": "Failed Calls"
+     },
+     "prompt_tokens": {
+      "type": "integer",
+      "title": "Prompt Tokens"
+     },
+     "completion_tokens": {
+      "type": "integer",
+      "title": "Completion Tokens"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "avg_latency_ms": {
+      "type": "integer",
+      "title": "Avg Latency Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role",
+     "model",
+     "step_type",
+     "calls",
+     "failed_calls",
+     "prompt_tokens",
+     "completion_tokens",
+     "cost_usd",
+     "avg_latency_ms"
+    ],
+    "title": "LlmUsageRow"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "minLength": 1,
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "MeOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "role": {
+      "$ref": "#/components/schemas/UserRole"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "full_name",
+     "role"
+    ],
+    "title": "MeOut"
+   },
+   "PackageCreate": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 50,
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Name"
+     },
+     "closing_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closing Date"
+     },
+     "template_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Set Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "name"
+    ],
+    "title": "PackageCreate"
+   },
+   "PackageDetail": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "closing_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closing Date"
+     },
+     "status": {
+      "$ref": "#/components/schemas/PackageStatus"
+     },
+     "criteria_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criteria Set Id"
+     },
+     "return_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return Reason"
+     },
+     "completed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completed At"
+     },
+     "created_by": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "bidders": {
+      "items": {
+       "$ref": "#/components/schemas/BidderOut"
+      },
+      "type": "array",
+      "title": "Bidders"
+     },
+     "assigned_user_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Assigned User Ids"
+     },
+     "progress": {
+      "$ref": "#/components/schemas/StepProgress"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "name",
+     "closing_date",
+     "status",
+     "criteria_set_id",
+     "return_reason",
+     "completed_at",
+     "created_by",
+     "created_at",
+     "updated_at",
+     "bidders",
+     "assigned_user_ids",
+     "progress"
+    ],
+    "title": "PackageDetail"
+   },
+   "PackageList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PackageListItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "PackageList"
+   },
+   "PackageListItem": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "closing_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closing Date"
+     },
+     "status": {
+      "$ref": "#/components/schemas/PackageStatus"
+     },
+     "criteria_set_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criteria Set Id"
+     },
+     "return_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return Reason"
+     },
+     "completed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completed At"
+     },
+     "created_by": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "bidder_count": {
+      "type": "integer",
+      "title": "Bidder Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "name",
+     "closing_date",
+     "status",
+     "criteria_set_id",
+     "return_reason",
+     "completed_at",
+     "created_by",
+     "created_at",
+     "updated_at",
+     "bidder_count"
+    ],
+    "title": "PackageListItem"
+   },
+   "PackageStatus": {
+    "type": "string",
+    "enum": [
+     "DRAFT",
+     "PROCESSING",
+     "EXPERT_REVIEW",
+     "LEADER_REVIEW",
+     "COMPLETED"
+    ],
+    "title": "PackageStatus"
+   },
+   "PackageUpdate": {
+    "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "closing_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closing Date"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PackageUpdate"
+   },
+   "PageOut": {
+    "properties": {
+     "page_number": {
+      "type": "integer",
+      "title": "Page Number"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "text_source": {
+      "$ref": "#/components/schemas/TextSource"
+     },
+     "is_scanned": {
+      "type": "boolean",
+      "title": "Is Scanned"
+     }
+    },
+    "type": "object",
+    "required": [
+     "page_number",
+     "text",
+     "text_source",
+     "is_scanned"
+    ],
+    "title": "PageOut"
+   },
+   "ParamField": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Label"
+     },
+     "type": {
+      "$ref": "#/components/schemas/FieldType"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "type"
+    ],
+    "title": "ParamField"
+   },
+   "ReevaluateIn": {
+    "properties": {
+     "criterion_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Criterion Ids"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "criterion_ids"
+    ],
+    "title": "ReevaluateIn"
+   },
+   "ReevaluateOut": {
+    "properties": {
+     "criterion_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Criterion Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "criterion_ids"
+    ],
+    "title": "ReevaluateOut"
+   },
+   "ReturnIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "ReturnIn"
+   },
+   "StepList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/StepOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "StepList"
+   },
+   "StepOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "step_type": {
+      "$ref": "#/components/schemas/StepType"
+     },
+     "queue": {
+      "$ref": "#/components/schemas/StepQueue"
+     },
+     "step_key": {
+      "type": "string",
+      "title": "Step Key"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "bidder_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bidder Id"
+     },
+     "criterion_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criterion Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/StepStatus"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     },
+     "run_after": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Run After"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "step_type",
+     "queue",
+     "step_key",
+     "document_id",
+     "bidder_id",
+     "criterion_id",
+     "status",
+     "attempts",
+     "last_error",
+     "run_after",
+     "started_at",
+     "finished_at"
+    ],
+    "title": "StepOut"
+   },
+   "StepProgress": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total",
+      "default": 0
+     },
+     "pending": {
+      "type": "integer",
+      "title": "Pending",
+      "default": 0
+     },
+     "running": {
+      "type": "integer",
+      "title": "Running",
+      "default": 0
+     },
+     "done": {
+      "type": "integer",
+      "title": "Done",
+      "default": 0
+     },
+     "loi": {
+      "type": "integer",
+      "title": "Loi",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "StepProgress"
+   },
+   "StepQueue": {
+    "type": "string",
+    "enum": [
+     "HEAVY",
+     "LLM"
+    ],
+    "title": "StepQueue"
+   },
+   "StepStatus": {
+    "type": "string",
+    "enum": [
+     "PENDING",
+     "RUNNING",
+     "DONE",
+     "LOI"
+    ],
+    "title": "StepStatus"
+   },
+   "StepType": {
+    "type": "string",
+    "enum": [
+     "CONVERT",
+     "READ_BATCH",
+     "OCR_PAGE",
+     "EMBED_BATCH",
+     "EVALUATE",
+     "EXPORT"
+    ],
+    "title": "StepType"
+   },
+   "SummaryOut": {
+    "properties": {
+     "forms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Forms"
+     },
+     "is_draft": {
+      "type": "boolean",
+      "title": "Is Draft"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/BidderSummaryOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "min_price_vnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Price Vnd"
+     },
+     "avg_price_vnd": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Price Vnd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "forms",
+     "is_draft",
+     "items",
+     "min_price_vnd",
+     "avg_price_vnd"
+    ],
+    "title": "SummaryOut"
+   },
+   "TextSource": {
+    "type": "string",
+    "enum": [
+     "PDF_TEXT",
+     "OCR"
+    ],
+    "title": "TextSource"
+   },
+   "ToolCallOut": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "origin": {
+      "$ref": "#/components/schemas/ToolOrigin"
+     },
+     "expression": {
+      "type": "string",
+      "title": "Expression"
+     },
+     "inputs": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Inputs"
+     },
+     "result": {
+      "type": "string",
+      "title": "Result"
+     },
+     "replay_result": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replay Result"
+     },
+     "replay_match": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replay Match"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "origin",
+     "expression",
+     "inputs",
+     "result",
+     "replay_result",
+     "replay_match"
+    ],
+    "title": "ToolCallOut"
+   },
+   "ToolOrigin": {
+    "type": "string",
+    "enum": [
+     "AGENT",
+     "FORMULA"
+    ],
+    "title": "ToolOrigin"
+   },
+   "UserCreate": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "title": "Email"
+     },
+     "full_name": {
+      "type": "string",
+      "maxLength": 255,
+      "title": "Full Name"
+     },
+     "role": {
+      "$ref": "#/components/schemas/UserRole"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "title": "Password"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "email",
+     "full_name",
+     "role",
+     "password"
+    ],
+    "title": "UserCreate"
+   },
+   "UserList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/UserOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "UserList"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "role": {
+      "$ref": "#/components/schemas/UserRole"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     },
+     "locked_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locked Until"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "full_name",
+     "role",
+     "is_active",
+     "locked_until",
+     "created_at"
+    ],
+    "title": "UserOut"
+   },
+   "UserRole": {
+    "type": "string",
+    "enum": [
+     "ADMIN",
+     "CHUYEN_VIEN",
+     "LANH_DAO"
+    ],
+    "title": "UserRole"
+   },
+   "UserUpdate": {
+    "properties": {
+     "full_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UserRole"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
+     },
+     "password": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "UserUpdate",
+    "description": "PATCH /users/{id}: trường nào không gửi thì giữ nguyên."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

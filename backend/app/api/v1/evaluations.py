@@ -85,6 +85,8 @@ async def _out(session: SessionDep, rows: list[tuple[Evaluation, Criterion]]) ->
         EvaluationOut(
             id=e.id,
             criterion=CriterionBrief(
+                id=c.id,
+                form=c.form,
                 code=c.code,
                 title=c.title,
                 requirement=c.requirement,

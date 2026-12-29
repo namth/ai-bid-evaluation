@@ -19,6 +19,7 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?Đặt DOMAIN trong deploy/.env}
+      SITE_ADDRESS: ${SITE_ADDRESS:-${DOMAIN}}
       ACME_EMAIL: ${ACME_EMAIL:?Đặt ACME_EMAIL trong deploy/.env}
     volumes:
       - caddy_data:/data

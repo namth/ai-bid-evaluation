@@ -84,3 +84,23 @@ class UserUpdate(BaseModel):
     role: UserRole | None = None
     is_active: bool | None = None  # khoá/mở; mở cũng xoá khoá đăng nhập tạm thời
     password: NewPassword | None = None  # đặt lại mật khẩu
+
+
+class AuditLogOut(BaseModel):
+    id: int
+    actor_id: uuid.UUID | None
+    actor_email: str | None = None
+    action: str
+    entity: str
+    entity_id: uuid.UUID | None
+    before: dict[str, object] | None
+    after: dict[str, object] | None
+    ip: str | None
+    created_at: datetime
+
+
+class AuditLogList(BaseModel):
+    items: list[AuditLogOut]
+    total: int
+    page: int
+    page_size: int

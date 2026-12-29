@@ -8,12 +8,14 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import AiResult, CriterionKind, ExpertResult, TextSource, ToolOrigin
+from app.models.enums import AiResult, CriteriaForm, CriterionKind, ExpertResult, TextSource, ToolOrigin
 
 COMMENT_MIN_LENGTH = 10
 
 
 class CriterionBrief(BaseModel):
+    id: uuid.UUID
+    form: CriteriaForm
     code: str
     title: str
     requirement: str

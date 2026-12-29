@@ -265,3 +265,34 @@ async def test_bootstrap_admin_thieu_cau_hinh(
     settings = api_settings(BOOTSTRAP_ADMIN_EMAIL=email, BOOTSTRAP_ADMIN_PASSWORD=password)
     with pytest.raises(BootstrapError, match=message):
         await bootstrap(settings)
+
+
+# ---- Nhật ký kiểm toán (SCR-11) -----------------------------------------------------------------
+
+AUDIT = "/api/v1/audit-logs"
+
+
+async def test_audit_logs_loc_theo_nguoi_va_thuc_the(client: httpx.AsyncClient, admin: SeedUser) -> None:
+    r = await client.post(USERS, json=_new_user_body())
+    assert r.status_code == 201
+    new_id = r.json()["id"]
+
+    r = await client.get(AUDIT, params={"actor_id": str(admin.id), "entity": "users"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["page"] == 1 and body["total"] >= 1
+    top = body["items"][0]  # mới nhất trước
+    assert (top["action"], top["entity_id"], top["actor_email"]) == ("USER_CREATED", new_id, admin.email)
+    assert top["ip"] == "127.0.0.1"
+    assert all(i["actor_id"] == str(admin.id) for i in body["items"])
+
+    r = await client.get(AUDIT, params={"actor_id": str(admin.id), "from": "2000-01-01", "to": "2000-01-02"})
+    assert r.json()["total"] == 0
+
+
+@pytest.mark.parametrize("role", [UserRole.CHUYEN_VIEN, UserRole.LANH_DAO])
+async def test_audit_logs_chi_admin(
+    client: httpx.AsyncClient, make_user: UserFactory, role: UserRole
+) -> None:
+    await login_as(client, await make_user(role))
+    assert (await client.get(AUDIT)).status_code == 403

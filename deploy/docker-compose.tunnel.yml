@@ -1,0 +1,10 @@
+# Lớp phủ Cloudflare Tunnel (DEC-079): TLS kết thúc ở Cloudflare, cloudflared trên máy chủ trỏ http://localhost:8000.
+# Caddy chỉ nghe localhost (không mở 80/443 ra Internet), phục vụ HTTP cho đúng tên miền.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.tunnel.yml up -d --build
+# ACME_EMAIL vẫn phải có trong .env (Caddyfile dùng chung) nhưng không cấp chứng chỉ nào.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8000:80"
+    environment:
+      SITE_ADDRESS: http://${DOMAIN}

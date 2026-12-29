@@ -1,0 +1,8 @@
+# Chỉ Dockerfile.caddy dùng gốc repo làm context: không gửi samples/, data/, .env, node_modules vào daemon
+*
+!frontend
+!deploy/Caddyfile
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report

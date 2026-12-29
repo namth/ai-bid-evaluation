@@ -1,9 +1,16 @@
 # Caddy: HTTPS Let's Encrypt, /api/* → api, còn lại → SPA tĩnh (docs/05, docs/10, DEC-032, DEC-058)
 {
 	email {$ACME_EMAIL}
+	servers {
+		# Sau Cloudflare Tunnel (DEC-079): cloudflared gọi từ máy chủ/mạng docker → tin IP thật nó gửi.
+		# Client Internet không thuộc private_ranges nên không giả được header này khi Caddy mở 80/443.
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
 }
 
-{$DOMAIN} {
+# SITE_ADDRESS = DOMAIN (HTTPS tự cấp) hoặc http://DOMAIN khi TLS kết thúc ở Cloudflare (docker-compose.tunnel.yml)
+{$SITE_ADDRESS} {
 	encode zstd gzip
 
 	header {
@@ -12,8 +19,9 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		# style 'unsafe-inline': text layer của pdf.js đặt style inline; blob: cho pdf.js worker
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# style 'unsafe-inline': text layer của pdf.js đặt style inline; blob: cho pdf.js worker;
+		# 'wasm-unsafe-eval': pdf.js 5 giải mã ảnh JPX/JBIG2 bằng WebAssembly (không mở eval JS)
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 
@@ -22,7 +30,10 @@
 		request_body {
 			max_size 210MB
 		}
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			# Ghi đè (không nối thêm) để uvicorn --proxy-headers lấy đúng IP thật cho audit + giới hạn đăng nhập
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {

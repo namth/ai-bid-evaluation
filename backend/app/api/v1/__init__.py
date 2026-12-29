@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    audit_logs,
     auth,
     criteria_sets,
     documents,
@@ -17,6 +18,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
+api_router.include_router(audit_logs.router)
 api_router.include_router(packages.router)
 api_router.include_router(criteria_sets.router)
 api_router.include_router(documents.router)

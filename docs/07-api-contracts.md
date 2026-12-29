@@ -45,7 +45,7 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET | `/auth/me` | đã đăng nhập | `{id,email,full_name,role}` |
 | GET/POST | `/users` | A | GET `{items:[{id,email,full_name,role,is_active,locked_until,created_at}]}`; POST `{email,full_name,role,password}` → 201, audit `USER_CREATED`; trùng email → `409 DUPLICATE` |
 | PATCH | `/users/{id}` | A | `{full_name?, role?, is_active?, password?}`; đổi vai trò/khóa/đặt lại mật khẩu thu hồi refresh của người đó; `is_active=true` xoá khoá đăng nhập; Admin tự khóa/tự hạ quyền → `409 INVALID_STATE` `details.guard="SELF_LOCKOUT"`; audit `USER_UPDATED` |
-| GET | `/audit-logs` | A | Lọc `actor_id, entity, from, to`, phân trang |
+| GET | `/audit-logs` | A | Lọc `actor_id, entity, from, to` (ngày, giờ VN), `page` (50 dòng/trang, mới nhất trước) → `{items:[{id, actor_id, actor_name, action, entity, entity_id, before, after, ip, created_at}], total, page, page_size}` |
 | GET | `/packages` | A, L, C(P) | Lọc `status, q` (tìm mã/tên, không phân biệt hoa thường), `page` ≥ 1 (20 dòng/trang) → `{items:[{…gói, bidder_count}], total, page, page_size}` |
 | POST | `/packages` | A, C | `{code, name, closing_date?, template_set_id?}` → 201 chi tiết gói; CV tự được phân công; `template_set_id` sai/không phải bộ mẫu → 400; trùng `code` → 409 `DUPLICATE`; audit `PACKAGE_CREATED` |
 | GET | `/packages/{id}` | A, L, C(P) | Chi tiết + `bidders[]` + `assigned_user_ids` + `progress {total,pending,running,done,loi}`; `bid_price_vnd` là chuỗi |
@@ -83,7 +83,7 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 `GET /packages/{id}/bidders/{bid}/evaluations?form=MAU_02`
 ```json
 { "items": [{
-  "id": "4c1e…", "criterion": {"code": "3.2", "title": "Doanh thu bình quân hằng năm", "requirement": "Doanh thu bình quân 3 năm gần nhất ≥ 8.000.000.000 VND", "kind": "QUANTITATIVE", "requires_visual": false},
+  "id": "4c1e…", "criterion": {"id": "9b0d…", "form": "MAU_02", "code": "3.2", "title": "Doanh thu bình quân hằng năm", "requirement": "Doanh thu bình quân 3 năm gần nhất ≥ 8.000.000.000 VND", "kind": "QUANTITATIVE", "requires_visual": false},
   "ai_result": "DAT", "ai_reason": "Doanh thu bình quân 723.967.659.426 ≥ 8.000.000.000",
   "uncertain_reasons": [],
   "extracted_fields": {"doanh_thu_2023": "…", "doanh_thu_2024": "…", "doanh_thu_2025": "…"},
