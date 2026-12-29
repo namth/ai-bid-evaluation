@@ -5,6 +5,7 @@
 |---|---|---|---|
 | dev | máy lập trình | `deploy/docker-compose.yml` + `deploy/docker-compose.dev.yml` (hot reload backend, cổng chỉ trên localhost; không đặt tên `override` để production không tự nạp); frontend `pnpm dev` (Vite, cổng 5173) proxy `/api` | LLM OpenRouter hoặc fake |
 | test | máy lập trình / CI | `deploy/docker-compose.test.yml` | Postgres `localhost:55432`, LLM fake |
+| chạy thử (chưa có frontend) | VPS bất kỳ | `deploy/docker-compose.yml` + `deploy/docker-compose.nocaddy.yml`, chỉ `up postgres api worker` | Không Caddy; API ở `127.0.0.1:8000`, xem qua `ssh -L 8000:localhost:8000`; `APP_ENV=development` để có `/api/v1/docs`; `.env` vẫn cần `DOMAIN`/`ACME_EMAIL` giả vì compose kiểm cả service caddy |
 | production | VPS 4GB (DEC-004) | `deploy/docker-compose.yml` | Caddy HTTPS (DEC-032) |
 
 ## Triển khai lần đầu
