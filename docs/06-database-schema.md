@@ -84,6 +84,9 @@ Unique `(step_type, step_key)`. Index `(package_id, status)`; index một phần
 ### report_exports
 `id`, `package_id`, `file_path text`, `is_draft bool`, `created_by → users`.
 
+### chat_messages
+Hỏi đáp AI theo nhà thầu (SCR-12, DEC-080). `id`, `bidder_id → bidders` (CASCADE), `user_id → users` (CASCADE), `role varchar(10)` CHECK `user|assistant`, `content text` (đã hoàn nguyên PII), `citations jsonb` `[{document_id|null, file_name, page_number, exact_quote, quote_verified}]`, `created_at`. Chỉ mục `(bidder_id, user_id, created_at)`. Migration `0003`.
+
 ### audit_logs (chỉ INSERT — DEC-021)
 `id bigserial`, `actor_id → users null` (null = hệ thống), `action varchar(50)` (vd `PACKAGE_STATUS_CHANGED`, `EXPERT_RESULT_SET`, `CLARIFICATION_UPLOADED`, `REEVALUATE_REQUESTED`, `AI_RESULT_CHANGED`, `USER_CREATED`, `USER_UPDATED` — không bao giờ chứa mật khẩu/hash), `entity varchar(50)`, `entity_id uuid`, `before jsonb`, `after jsonb`, `ip inet null`, `created_at`.
 Bảo vệ: trigger `BEFORE UPDATE OR DELETE` (mỗi dòng) và `BEFORE TRUNCATE` raise SQLSTATE `DT002`, chặn cả role chủ sở hữu; role ứng dụng chỉ có `INSERT, SELECT` (TC-05). Migration chạy bằng role chủ sở hữu riêng (DEC-061).

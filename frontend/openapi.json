@@ -1615,6 +1615,164 @@
     }
    }
   },
+  "/api/v1/packages/{package_id}/bidders/{bidder_id}/chat": {
+   "get": {
+    "tags": [
+     "chat"
+    ],
+    "summary": "Get Thread",
+    "operationId": "get_thread_api_v1_packages__package_id__bidders__bidder_id__chat_get",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatThread"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "chat"
+    ],
+    "summary": "Ask",
+    "operationId": "ask_api_v1_packages__package_id__bidders__bidder_id__chat_post",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatThread"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "chat"
+    ],
+    "summary": "Clear Thread",
+    "operationId": "clear_thread_api_v1_packages__package_id__bidders__bidder_id__chat_delete",
+    "parameters": [
+     {
+      "name": "bidder_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Bidder Id"
+      }
+     },
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/packages/{package_id}/exports": {
    "post": {
     "tags": [
@@ -1641,6 +1799,48 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ExportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "exports"
+    ],
+    "summary": "List Exports",
+    "description": "Các bản xuất của gói, mới nhất trước (SCR-12 cột phải).",
+    "operationId": "list_exports_api_v1_packages__package_id__exports_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportList"
         }
        }
       }
@@ -2411,6 +2611,120 @@
      "kb_type"
     ],
     "title": "Body_upload_kb_document_api_v1_kb_documents_post"
+   },
+   "ChatCitationOut": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "file_name": {
+      "type": "string",
+      "title": "File Name"
+     },
+     "page_number": {
+      "type": "integer",
+      "title": "Page Number"
+     },
+     "exact_quote": {
+      "type": "string",
+      "title": "Exact Quote"
+     },
+     "quote_verified": {
+      "type": "boolean",
+      "title": "Quote Verified"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_id",
+     "file_name",
+     "page_number",
+     "exact_quote",
+     "quote_verified"
+    ],
+    "title": "ChatCitationOut"
+   },
+   "ChatIn": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Question"
+     }
+    },
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "ChatIn"
+   },
+   "ChatMessageOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "assistant"
+      ],
+      "title": "Role"
+     },
+     "content": {
+      "type": "string",
+      "title": "Content"
+     },
+     "citations": {
+      "items": {
+       "$ref": "#/components/schemas/ChatCitationOut"
+      },
+      "type": "array",
+      "title": "Citations"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "role",
+     "content",
+     "citations",
+     "created_at"
+    ],
+    "title": "ChatMessageOut"
+   },
+   "ChatThread": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ChatMessageOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "ChatThread"
    },
    "CitationOut": {
     "properties": {
@@ -3208,6 +3522,22 @@
      "KHONG_DAT"
     ],
     "title": "ExpertResult"
+   },
+   "ExportList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ExportOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "ExportList"
    },
    "ExportOut": {
     "properties": {

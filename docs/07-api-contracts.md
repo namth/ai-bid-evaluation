@@ -25,7 +25,7 @@ Tiền tố `/api/v1` (DEC-034). JSON UTF-8. Xác thực bằng cookie `access_t
 | 422 | `COMMENT_REQUIRED` | KQ chuyên gia ≠ KQ AI mà thiếu nhận xét (DEC-040) |
 | 429 | `RATE_LIMITED` | Vượt rate limit / khóa đăng nhập |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; không lộ chi tiết, không log nội dung hồ sơ |
-| 503 | `SERVICE_UNAVAILABLE` | DB không kết nối được (vd `/health`) |
+| 503 | `SERVICE_UNAVAILABLE` | DB không kết nối được (vd `/health`); LLM lỗi khi hỏi đáp (`/chat`) |
 | 507 | `DISK_FULL` | Đĩa còn < `DISK_MIN_FREE_GB` |
 
 LANH_DAO gọi endpoint ghi → 403; CHUYEN_VIEN ngoài phân công luôn nhận 404 `PACKAGE_NOT_FOUND` trước mọi kiểm quyền khác. Gói COMPLETED bị trigger DB từ chối (SQLSTATE `DT001`) → 409 `INVALID_STATE` `details.guard="PACKAGE_COMPLETED"`.
@@ -62,6 +62,9 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET | `/packages/{id}/steps` | A, L, C(P) | `{items}`: bước pipeline (loại, luồng, `step_key`, trạng thái, `attempts`, `last_error`, thời điểm) |
 | POST | `/packages/{id}/steps/{stepId}/retry` | A, C(P) | Chỉ bước LOI; reset attempts, đặt PENDING + chạy lại dây chuyền (BR-19); gói phải PROCESSING/EXPERT_REVIEW (409 `PACKAGE_NOT_RETRYABLE`); bước không phải LOI → 409 `STEP_NOT_FAILED`; bước của gói khác → 404; audit `STEP_RETRIED` |
 | GET | `/packages/{id}/bidders/{bid}/evaluations` | A, L, C(P) | Theo `form`; gồm citations, tool_calls |
+| GET | `/packages/{id}/bidders/{bid}/chat` | A, L, C(P) | Luồng hỏi đáp của **chính người gọi** `{items:[{id, role user\|assistant, content, citations[{document_id, file_name, page_number, exact_quote, quote_verified}], created_at}]}` (DEC-080) |
+| POST | `/packages/{id}/bidders/{bid}/chat` | A, L, C(P) | `{question}` (1–2000 ký tự, bỏ khoảng trắng đầu/cuối) → 201 `{items:[câu hỏi, câu trả lời]}`; mọi trạng thái gói, không đổi dữ liệu đánh giá; lỗi LLM → 503 `SERVICE_UNAVAILABLE`, không lưu gì |
+| DELETE | `/packages/{id}/bidders/{bid}/chat` | A, L, C(P) | 204; xoá luồng của người gọi |
 | PUT | `/evaluations/{id}/expert` | C(P) | `{expert_result, expert_comment}`; chỉ EXPERT_REVIEW |
 | POST | `/packages/{id}/bidders/{bid}/reevaluate` | A, C(P) | `{criterion_ids:[]}`; chỉ EXPERT_REVIEW; đặt EVALUATE về PENDING (BR-19) |
 | POST | `/packages/{id}/submit` | C(P) | EXPERT_REVIEW → LEADER_REVIEW |
@@ -70,6 +73,7 @@ Cột Quyền: A=ADMIN, C=CHUYEN_VIEN (P = chỉ gói được phân công), L=L
 | GET | `/packages/{id}/summary` | A, L, C(P) | `{forms, is_draft, items[{index,name,tax_code,bid_price_vnd,conclusions{MAU_xx},fail_count,unclear_count,responsive,price_rank}], min_price_vnd, avg_price_vnd}`; `items` theo xếp hạng giá, nhà thầu không xếp hạng ở cuối (BR-17, DEC-076) |
 | POST | `/packages/{id}/exports` | A, L, C(P) | Tạo bước EXPORT (luồng HEAVY); trả `ExportOut` (202). Chỉ khi gói ở EXPERT_REVIEW/LEADER_REVIEW/COMPLETED, ngược lại 409 `EXPORT_NOT_ALLOWED` |
 | GET | `/packages/{id}/llm-usage` | A | `{items[{role,model,step_type,calls,failed_calls,prompt_tokens,completion_tokens,cost_usd,avg_latency_ms}], total_*}` theo vai trò model và bước (DEC-059); `cost_usd` là chuỗi thập phân; gói không có → 404 |
+| GET | `/packages/{id}/exports` | A, L, C(P) | `{items:[ExportOut]}` 20 bản mới nhất (SCR-12) |
 | GET | `/exports/{id}` | như gói | Trạng thái `PROCESSING`/`READY`/`FAILED` (suy ra từ bước EXPORT); ngoài phạm vi → 404 |
 | GET | `/exports/{id}/download` | như gói | Tải zip khi `READY`; chưa sẵn sàng → 409 `EXPORT_NOT_READY` |
 | GET/POST | `/criteria-sets` | GET: A, C; POST: A | GET: chỉ bộ mẫu `{items:[{id,name,source_set_id,item_count,created_at}]}`; POST `{name, source_set_id?}` → 201, có `source_set_id` thì nhân bản sâu bộ mẫu đó; audit `CRITERIA_SET_CREATED` |

@@ -22,3 +22,7 @@ class ExportOut(BaseModel):
     is_draft: bool
     created_at: datetime
     error: str | None = None
+
+
+class ExportList(BaseModel):
+    items: list[ExportOut]

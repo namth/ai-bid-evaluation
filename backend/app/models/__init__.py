@@ -17,6 +17,7 @@ from app.models.core import (
 )
 from app.models.eval import (
     AuditLog,
+    ChatMessage,
     Citation,
     Evaluation,
     LlmUsage,
@@ -32,6 +33,7 @@ __all__ = [
     "AuditLog",
     "Base",
     "Bidder",
+    "ChatMessage",
     "Chunk",
     "Citation",
     "CriteriaSet",

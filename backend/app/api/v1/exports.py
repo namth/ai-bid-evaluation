@@ -7,11 +7,12 @@ from datetime import datetime
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 
 from app.core.deps import CurrentUser, ScopedPackage, SessionDep, SettingsDep, client_ip, get_package_scoped
 from app.core.errors import AppError, ErrorCode
 from app.models import Package, ReportExport
-from app.schemas.exports import ExportOut, ExportStatus
+from app.schemas.exports import ExportList, ExportOut, ExportStatus
 from app.services import exports as svc
 from app.services.documents import resolve
 from app.services.excel.bundle import zip_name
@@ -47,6 +48,18 @@ async def create_export(
     await session.commit()
     await session.refresh(export)
     return await svc.status_of(session, export)
+
+
+@router.get("/packages/{package_id}/exports", response_model=ExportList)
+async def list_exports(package: ScopedPackage, session: SessionDep) -> ExportList:
+    """Các bản xuất của gói, mới nhất trước (SCR-12 cột phải)."""
+    rows = await session.scalars(
+        select(ReportExport)
+        .where(ReportExport.package_id == package.id)
+        .order_by(ReportExport.created_at.desc())
+        .limit(20)
+    )
+    return ExportList(items=[await svc.status_of(session, e) for e in rows.all()])
 
 
 @router.get("/exports/{export_id}", response_model=ExportOut)

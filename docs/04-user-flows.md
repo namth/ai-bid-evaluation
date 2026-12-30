@@ -30,6 +30,11 @@ Khi toàn bộ bước của gói `DONE` hoặc `LOI` → gói chuyển `EXPERT_
 5a. Cần làm rõ với nhà thầu → xuất `LamRo_<NT>.xlsx` làm căn cứ soạn văn bản → nhận tài liệu làm rõ → upload ở SCR-04 (đợt N) → chọn tiêu chí đánh giá lại → KQ AI mới; tiêu chí có KQ AI thay đổi mất KQ chuyên gia và hiện nhãn "KQ AI đã thay đổi" (BR-19).
 6. Khi mọi tiêu chí của mọi nhà thầu có KQ chuyên gia → **Gửi lãnh đạo duyệt** → `LEADER_REVIEW` (BR-02).
 
+## UF-04b Tra cứu nhà thầu bằng hỏi đáp AI (SCR-12, DEC-080)
+1. Từ SCR-04 bấm tên nhà thầu → trang 3 cột: tài liệu · chat · kết quả/bản xuất.
+2. Gõ câu hỏi → AI trả lời dựa trên hồ sơ của nhà thầu + E-HSMT, kèm trích dẫn; bấm trích dẫn → PDF mở đúng trang, tô sáng. Trích dẫn không khớp nguyên văn hiện "chưa xác minh".
+3. Câu trả lời chỉ để tham khảo, không đổi KQ; muốn ghi KQ chuyên gia thì sang SCR-05.
+
 ## UF-05 Duyệt cuối (Lãnh đạo, SCR-06)
 1. Xem bảng tổng hợp so sánh nhà thầu, có thể mở SCR-05 ở chế độ chỉ đọc.
 2. **Duyệt** → `COMPLETED`, khóa toàn bộ kết quả (BR-02); hoặc **Trả về** kèm lý do → `EXPERT_REVIEW`.

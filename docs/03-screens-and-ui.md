@@ -15,6 +15,7 @@ Thiết kế bằng prototype HTML tĩnh trong `prototype/` trước khi code fr
 | SCR-08 | Chi tiết văn bản KB | `/kb/[id]` | Tất cả | — | Có | Metadata, danh sách chunk theo Điều/Khoản, trạng thái embedding, các phiên bản cũ |
 | SCR-09 | Danh sách bộ tiêu chí | `/criteria-sets` | ADMIN (xem: CV) | — | Có | Bộ mẫu; nhân bản bộ mẫu |
 | SCR-10 | Soạn bộ tiêu chí | `/criteria-sets/[id]` | ADMIN (bộ mẫu), CV P (bộ của gói khi Nháp) | — | Có | Cây tiêu chí theo 3 mẫu: mã STT, tiêu đề, yêu cầu ngôn ngữ tự nhiên, loại, bắt buộc, cờ "cần kiểm bằng mắt"; soạn `params` (danh sách trường: key, nhãn, kiểu, bắt buộc + công thức tuỳ chọn, kiểm cú pháp bằng API); kéo thả thứ tự |
+| SCR-12 | Sổ tay nhà thầu (kiểu NotebookLM) | `/packages/[id]/bidders/[bidderId]` | Tất cả (CV: P) | — | Có | 3 cột (DEC-080): trái — tài liệu đã tải của nhà thầu + E-HSMT, bấm mở PDF; giữa — khung chat hỏi AI về nhà thầu, câu trả lời kèm trích dẫn bấm được (nhãn đã/chưa xác minh), luồng riêng mỗi người, nút xoá luồng; phải — KQ AI theo tab Mẫu 01/02/02B (KQ AI, KQ chuyên gia, dữ liệu trích xuất, trích dẫn) và các bản xuất Excel của gói (tải về). Chỉ xem: chat không đổi kết quả; link sang SCR-05 để duyệt |
 | SCR-11 | Quản trị | `/admin/users`, `/admin/audit` | ADMIN | — | Có | Tạo/khóa người dùng, đổi vai trò, phân công gói; nhật ký lọc theo người/thực thể/ngày |
 
 Code: `frontend/src/routes/` (DEC-078). Design "—" = bỏ prototype TASK-007, giao diện dựng thẳng theo bảng này. Lệch so với cột DoD: SCR-04 chưa có "giá trích, cảnh báo lệch" (API chưa trả giá trích theo nhà thầu); SCR-10 đổi thứ tự bằng nút lên/xuống thay kéo thả, cú pháp công thức kiểm khi lưu (`PUT` trả lỗi theo dòng) thay API kiểm riêng.
@@ -23,6 +24,7 @@ Code: `frontend/src/routes/` (DEC-078). Design "—" = bỏ prototype TASK-007, 
 ```
 /login → /packages ─┬─ /packages/new
                     └─ /packages/[id] ─┬─ /edit
+                                       ├─ /bidders/[bidderId]          (SCR-12)
                                        ├─ /bidders/[bidderId]/review   (SCR-05)
                                        └─ /summary                      (SCR-06)
 Thanh bên: Gói thầu · Kho tri thức · Bộ tiêu chí · Quản trị (chỉ ADMIN)

@@ -218,3 +218,22 @@ class AuditLog(Base):
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     ip: Mapped[str | None] = mapped_column(INET)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ChatMessage(UuidPk, CreatedAt, Base):
+    """Hỏi đáp AI về một nhà thầu (SCR-12, DEC-080): mỗi người dùng một luồng; chỉ đọc hồ sơ, không đổi KQ."""
+
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="role"),
+        Index("ix_chat_messages_thread", "bidder_id", "user_id", "created_at"),
+    )
+
+    bidder_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("bidders.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(10))
+    content: Mapped[str] = mapped_column(Text)  # đã hoàn nguyên PII
+    # [{document_id, file_name, page_number, exact_quote, quote_verified}]
+    citations: Mapped[list[Any]] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))

@@ -25,6 +25,7 @@ export const router = createBrowserRouter([
       { path: 'packages/:id', element: <PackageDetailPage /> },
       { path: 'packages/:id/edit', element: <RequireRole roles={['ADMIN', 'CHUYEN_VIEN']}><PackageFormPage /></RequireRole> },
       // pdf.js nặng (~1 MB) → tách chunk, chỉ tải khi vào màn duyệt
+      { path: 'packages/:id/bidders/:bidderId', lazy: () => import('./routes/packages/BidderNotebookPage').then((m) => ({ Component: m.BidderNotebookPage })) },
       { path: 'packages/:id/bidders/:bidderId/review', lazy: () => import('./routes/packages/ReviewPage').then((m) => ({ Component: m.ReviewPage })) },
       { path: 'packages/:id/summary', element: <SummaryPage /> },
       { path: 'kb', element: <KbListPage /> },

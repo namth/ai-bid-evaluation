@@ -39,6 +39,7 @@ Lệnh xác minh chạy từ gốc repo; `T=docker compose -f deploy/docker-comp
 | TASK-021 | Bước CONVERT: LibreOffice headless (profile tạm, timeout) cho docx/xlsx | 010 | BR-08 lỗi tất định | `cd backend && uv run pytest tests/integration/test_convert.py -q` (TC-18) |
 | TASK-022 | Bảng hợp đồng tương tự (pdfplumber), seed tiêu chí Mẫu 02 (kèm `params`), Excel Mẫu 02 (`SUM`), tab Mẫu 02 ở SCR-05 | 017, 020 | Bố cục khớp sheet "Mẫu số 02" | `cd backend && uv run pytest tests/unit/test_excel_mau02.py -q` (TC-21, TC-22 phần Mẫu 02) |
 | TASK-031 | Làm rõ E-HSDT (BR-19): upload `EHSDT_CLARIFICATION` ở EXPERT_REVIEW, `POST reevaluate`, dây chuyền chạy lại, giữ/xoá `expert_result` theo `ai_result`, `ai_changed`; UI SCR-04/SCR-05 | 014, 010 | Luồng làm rõ chạy trọn | `cd backend && uv run pytest tests/integration/test_clarification.py -q` (TC-42, TC-43) |
+| TASK-032 | Sổ tay nhà thầu SCR-12 (DEC-080): bảng `chat_messages`, API `/chat` + `GET /packages/{id}/exports`, trang 3 cột tài liệu · chat AI · kết quả | 013, 016 | Hỏi đáp có trích dẫn xác minh, luồng riêng | `cd backend && uv run pytest tests/integration/test_chat.py -q` (TC-52) |
 
 ## M3 — Mẫu 02B, Kho tri thức, tổng hợp
 | ID | Việc | Phụ thuộc | DoD | Lệnh xác minh tự động |

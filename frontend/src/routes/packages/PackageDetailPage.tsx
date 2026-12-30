@@ -160,7 +160,9 @@ export function PackageDetailPage() {
                     <div key={b.id} className="py-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <p className="font-medium">{b.name}</p>
+                          <Link to={`/packages/${id}/bidders/${b.id}`} className="font-medium text-blue-700 hover:underline">
+                            {b.name}
+                          </Link>
                           <p className="text-sm text-slate-500">
                             MST: {b.tax_code || '—'} · Giá dự thầu: <span className="tabular-nums">{formatVnd(b.bid_price_vnd)}</span>
                           </p>

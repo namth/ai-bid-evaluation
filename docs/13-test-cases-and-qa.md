@@ -59,6 +59,7 @@ Mức: U = unit, I = integration (Postgres thật qua `deploy/docker-compose.tes
 | TC-49 | DEC-056 truy xuất | I | Truy xuất chunk hồ sơ thầu trả đủ `RETRIEVAL_TOP_K` khi bảng có chunk của nhiều gói; `EXPLAIN` không dùng index HNSW cho `scope=PACKAGE` |
 | TC-50 | DEC-063 giá trị rỗng | U | Field `required` do LLM trả `""`/`null`/thiếu → `MISSING_DATA` → **Cần làm rõ**, không bao giờ Không đạt; trường văn bản tự do dài luôn kèm cờ cần người xem |
 | TC-51 | DEC-063 số có khoảng trắng nghìn | U | `find_numbers("1 234 567 đồng")` chứa 1234567 (không chỉ 1, 234, 567); SĐT `0912 345 678` không bị gộp thành số |
+| TC-52 | DEC-080 hỏi đáp nhà thầu | I | Trích dẫn đúng nguyên văn → `quote_verified`, sai/ngoài phạm vi → chưa xác minh; SĐT trong câu hỏi không gửi LLM; lịch sử gửi kèm; luồng riêng từng người, xoá luồng không đụng người khác; LLM lỗi → 503 không lưu; CV ngoài phân công / nhà thầu gói khác → 404 |
 | TC-35 | Độ chính xác model | M | `make eval` trên bộ hồ sơ mẫu gán nhãn: KQ AI khớp nhãn ≥ 85% tiêu chí Mẫu 01, ≥ 75% Mẫu 02/02B; 100% citation `quote_verified` của KQ DAT/KHONG_DAT |
 
 ## Tiêu chuẩn bàn giao QA

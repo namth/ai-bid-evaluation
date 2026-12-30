@@ -496,6 +496,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packages/{package_id}/bidders/{bidder_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Thread */
+        get: operations["get_thread_api_v1_packages__package_id__bidders__bidder_id__chat_get"];
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_packages__package_id__bidders__bidder_id__chat_post"];
+        /** Clear Thread */
+        delete: operations["clear_thread_api_v1_packages__package_id__bidders__bidder_id__chat_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/packages/{package_id}/exports": {
         parameters: {
             query?: never;
@@ -503,7 +522,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Exports
+         * @description Các bản xuất của gói, mới nhất trước (SCR-12 cột phải).
+         */
+        get: operations["list_exports_api_v1_packages__package_id__exports_get"];
         put?: never;
         /** Create Export */
         post: operations["create_export_api_v1_packages__package_id__exports_post"];
@@ -758,6 +781,51 @@ export interface components {
             kb_type: components["schemas"]["KbType"];
             /** Effective Date */
             effective_date?: string | null;
+        };
+        /** ChatCitationOut */
+        ChatCitationOut: {
+            /** Document Id */
+            document_id: string | null;
+            /** File Name */
+            file_name: string;
+            /** Page Number */
+            page_number: number;
+            /** Exact Quote */
+            exact_quote: string;
+            /** Quote Verified */
+            quote_verified: boolean;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /** Question */
+            question: string;
+        };
+        /** ChatMessageOut */
+        ChatMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
+            /** Citations */
+            citations: components["schemas"]["ChatCitationOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ChatThread */
+        ChatThread: {
+            /** Items */
+            items: components["schemas"]["ChatMessageOut"][];
         };
         /** CitationOut */
         CitationOut: {
@@ -1032,6 +1100,11 @@ export interface components {
          * @enum {string}
          */
         ExpertResult: "DAT" | "KHONG_DAT";
+        /** ExportList */
+        ExportList: {
+            /** Items */
+            items: components["schemas"]["ExportOut"][];
+        };
         /** ExportOut */
         ExportOut: {
             /**
@@ -2666,6 +2739,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReevaluateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_thread_api_v1_packages__package_id__bidders__bidder_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bidder_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_packages__package_id__bidders__bidder_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bidder_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatThread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_thread_api_v1_packages__package_id__bidders__bidder_id__chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bidder_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_packages__package_id__exports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportList"];
                 };
             };
             /** @description Validation Error */
