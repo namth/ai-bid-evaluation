@@ -117,9 +117,9 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY production phải ngẫu nhiên, ≥ 32 ký tự")
         if not self.PII_REDACTION:
             raise ValueError("Production bắt buộc PII_REDACTION=true (DEC-057)")
-        if not self.MIGRATION_DATABASE_URL or _db_user(self.MIGRATION_DATABASE_URL) == _db_user(
-            self.DATABASE_URL
-        ):
+        # Worker cố ý không có URL chủ sở hữu (DEC-061); thiếu thì Alembic dùng role ứng dụng, bị từ chối DDL.
+        mig = self.MIGRATION_DATABASE_URL
+        if mig and _db_user(mig) == _db_user(self.DATABASE_URL):
             raise ValueError("Production cần MIGRATION_DATABASE_URL dùng role khác DATABASE_URL (DEC-061)")
         if self.BOOTSTRAP_ADMIN_PASSWORD and len(self.BOOTSTRAP_ADMIN_PASSWORD) < 12:
             raise ValueError("BOOTSTRAP_ADMIN_PASSWORD phải ≥ 12 ký tự")

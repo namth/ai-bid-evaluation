@@ -90,7 +90,6 @@ def test_embedding_rieng(make_settings: MakeSettings) -> None:
         ({"SECRET_KEY": "short-but-sixteen!!"}, "SECRET_KEY"),
         ({"PII_REDACTION": "false"}, "PII_REDACTION"),
         ({"BOOTSTRAP_ADMIN_PASSWORD": "ngan"}, "BOOTSTRAP_ADMIN_PASSWORD"),
-        ({"MIGRATION_DATABASE_URL": None}, "MIGRATION_DATABASE_URL"),
         ({"MIGRATION_DATABASE_URL": "postgresql+asyncpg://dauthau_app:x@db/d"}, "MIGRATION_DATABASE_URL"),
     ],
 )
@@ -113,6 +112,11 @@ def test_production_hop_le(make_settings: MakeSettings) -> None:
     s = make_settings(**PROD)
     assert s.PII_REDACTION is True
     assert s.migration_database_url.startswith("postgresql+asyncpg://dauthau:")
+
+
+def test_worker_production_khong_can_url_chu_so_huu(make_settings: MakeSettings) -> None:
+    s = make_settings(**{**PROD, "MIGRATION_DATABASE_URL": ""})
+    assert s.migration_database_url == s.DATABASE_URL
 
 
 def test_migration_url_mac_dinh_dung_database_url(make_settings: MakeSettings) -> None:
