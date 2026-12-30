@@ -23,21 +23,16 @@ __pycache__/
 
 # Node
 node_modules/
-.next/
-frontend/out/
+frontend/dist/
 playwright-report/
 test-results/
 
 # OS
 .DS_Store
 
-# Phối hợp Claude ↔ Antigravity (file sinh ra khi chạy)
-handoff/digest.md
-handoff/logs/
-handoff/tasks/*/gate.json
-
-# Bộ phối hợp Claude ↔ Antigravity: chỉ giữ ở máy, không đưa lên repo public
-handoff/
-scripts/
-.agents/
-AGENTS.md
+# Bộ phối hợp Claude ↔ Antigravity cũ — không dùng nữa (DEC-047), giữ ignore để không commit nhầm lên repo public.
+# Neo về gốc repo để không chặn nhầm backend/app/scripts/.
+/handoff/
+/scripts/
+/.agents/
+/AGENTS.md

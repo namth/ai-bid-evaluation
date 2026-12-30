@@ -1,0 +1,7 @@
+# Lớp phủ cho server chạy thử khi chưa có frontend (docs/15): không Caddy, API chỉ mở trên localhost,
+# truy cập qua tunnel SSH: ssh -L 8000:localhost:8000 <server> → http://localhost:8000/api/v1/docs (cần APP_ENV khác production)
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.nocaddy.yml up -d --build postgres api worker
+services:
+  api:
+    ports:
+      - "127.0.0.1:8000:8000"

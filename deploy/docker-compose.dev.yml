@@ -1,0 +1,19 @@
+# Lớp phủ cho dev (docs/15): hot reload backend, mở cổng chỉ trên localhost.
+# Không đặt tên docker-compose.override.yml để production không tự nạp nhầm.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml up -d postgres api worker
+# Frontend chạy riêng: cd frontend && pnpm dev (cổng 5173, proxy /api → localhost:8000).
+services:
+  api:
+    command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ../backend/app:/app/app:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    volumes:
+      - ../backend/app:/app/app:ro
+
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
